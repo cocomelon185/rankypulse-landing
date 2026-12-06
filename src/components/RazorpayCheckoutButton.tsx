@@ -42,6 +42,12 @@ export function RazorpayCheckoutButton({
         body: JSON.stringify({ planSlug, currency, billing }),
       });
 
+      if (res.status === 401) {
+        const returnTo = window.location.pathname + window.location.search;
+        window.location.href = `/auth/signin?callbackUrl=${encodeURIComponent(returnTo)}`;
+        return;
+      }
+
       if (res.ok) {
         const { url } = await res.json();
         if (url) {
