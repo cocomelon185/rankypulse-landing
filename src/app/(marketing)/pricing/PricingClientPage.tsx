@@ -47,7 +47,7 @@ const plans = [
       "On-Page SEO Checker targets",
       "Score & visibility tracking",
     ],
-    cta: "Start 7-day free trial",
+    cta: "Continue to payment",
     href: "/auth/signup",
     popular: true,
     isPaid: true,
@@ -68,7 +68,7 @@ const plans = [
       "Topic Research & clustering",
       "White-label PDF exports",
     ],
-    cta: "Start 7-day free trial",
+    cta: "Continue to payment",
     href: "/auth/signup",
     popular: false,
     isPaid: true,
@@ -97,23 +97,23 @@ const comparisonFeatures = [
 const faqs = [
   {
     q: "Can I change plans later?",
-    a: "Yes, you can upgrade or downgrade at any time. Changes take effect at the start of your next billing cycle.",
+    a: "Contact support for help changing an active plan.",
   },
   {
-    q: "Is there a free trial?",
-    a: "Yes! Paid plans include a 7-day free trial with full access. No credit card required for the Free plan.",
+    q: "Can I try RankyPulse for free?",
+    a: "You can start with the Free plan without a credit card.",
   },
   {
     q: "What payment methods do you accept?",
-    a: "We accept all major credit cards via Razorpay (USD & INR). Enterprise customers can pay by invoice.",
+    a: "Razorpay shows the payment methods available for your checkout.",
   },
   {
     q: "Do audit result pages get cached?",
     a: "Yes — results are cached for 1 hour so re-running the same domain doesn't burn through your monthly quota.",
   },
   {
-    q: "What happens after the free trial?",
-    a: "You'll be charged the plan price after 7 days. Cancel anytime before and you won't be charged.",
+    q: "Does this checkout renew automatically?",
+    a: "This checkout collects a single payment for the selected access period.",
   },
   {
     q: "Can I get a refund?",
@@ -205,7 +205,7 @@ export default function PricingClientPage() {
             <span className="italic text-indigo-400">Upgrade when you&apos;re ready.</span>
           </h1>
           <p className="mx-auto mt-4 max-w-lg font-['DM_Sans'] text-base text-gray-400">
-            All paid plans include a 7-day free trial. No credit card required to start.
+            Sign in to start a checkout. Review the total payment and available payment methods before paying.
           </p>
         </motion.div>
 
@@ -331,13 +331,6 @@ export default function PricingClientPage() {
                   </p>
                 )}
 
-                {/* Trial badge for paid */}
-                {plan.isPaid && (
-                  <p className="mb-1 font-['DM_Mono'] text-xs text-indigo-400">
-                    7-day free trial included
-                  </p>
-                )}
-
                 {/* Audit quota */}
                 <p className="mb-6 font-['DM_Mono'] text-xs uppercase tracking-wider text-indigo-400/70">
                   {plan.audits}
@@ -371,7 +364,7 @@ export default function PricingClientPage() {
                       {plan.cta}
                     </RazorpayCheckoutButton>
                     <p className="mt-3 text-center font-['DM_Mono'] text-xs text-gray-600">
-                      Razorpay · {currency} · Cancel anytime
+                      Razorpay · {currency} · One-time payment for this access period
                     </p>
                   </>
                 ) : (
@@ -431,9 +424,7 @@ export default function PricingClientPage() {
           style={{ background: "#13161f" }}
         >
           {[
-            "7-day free trial",
             "No credit card required",
-            "Cancel anytime",
             "Secure payment",
             "Refunds within 7 days",
           ].map((badge) => (

@@ -1,3 +1,4 @@
+import { effectivePlan } from "@/lib/paid-link";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
@@ -25,12 +26,12 @@ export async function POST(req: Request) {
 
     // Look up plan
     const { data: planRow } = await supabaseAdmin
-      .from("user_plans")
-      .select("plan")
-      .eq("user_id", userId)
+      .from("users")
+      .select("plan, plan_expires_at")
+      .eq("id", userId)
       .maybeSingle();
 
-    const plan = (planRow?.plan ?? "free") as string;
+    const plan = effectivePlan(planRow?.plan, planRow?.plan_expires_at);
 
     // Starter and pro have unlimited fixes
     if (plan === "starter" || plan === "pro") {

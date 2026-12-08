@@ -1,3 +1,4 @@
+import { effectivePlan } from "@/lib/paid-link";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -29,7 +30,7 @@ export async function GET() {
 
   // Admin users get full "pro" access regardless of DB plan
   const isAdmin = session.user.role === "admin";
-  const plan = isAdmin ? "pro" : (data.plan ?? "free");
+  const plan = isAdmin ? "pro" : (effectivePlan(data.plan, data.plan_expires_at));
   const keywordCap = getKeywordCap(plan);
 
   // Count tracked keywords for this user

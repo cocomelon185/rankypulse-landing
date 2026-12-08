@@ -35,12 +35,17 @@ export function RazorpayCheckoutButton({
     setError(null);
 
     try {
-      // Create server-side payment link with user_id embedded in notes for webhook attribution
+      // Create a checkout linked to the signed-in account
       const res = await fetch("/api/payment/create-link", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ planSlug, currency, billing }),
       });
+
+      if (res.status === 401) {
+        window.location.href = "/auth/signin?callbackUrl=%2Fpricing";
+        return;
+      }
 
       if (res.ok) {
         const { url } = await res.json();

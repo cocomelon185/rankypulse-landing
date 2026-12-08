@@ -1,3 +1,4 @@
+import { effectivePlan } from "@/lib/paid-link";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -102,10 +103,10 @@ export async function POST(req: Request) {
   // ── Quota enforcement (server-authoritative) ─────────────────────────────
   const { data: userRow } = await supabaseAdmin
     .from("users")
-    .select("plan")
+    .select("plan, plan_expires_at")
     .eq("id", userId)
     .single();
-  const plan = userRow?.plan ?? "free";
+  const plan = effectivePlan(userRow?.plan, userRow?.plan_expires_at);
   const cap = getKeywordCap(plan);
 
   const { count: keywordCount } = await supabaseAdmin
