@@ -33,7 +33,7 @@ export const metadata: Metadata = {
     template: "%s | RankyPulse",
   },
   description:
-    "Get a complete SEO audit with step-by-step fix guides. See exactly how many visits you could be gaining — fix in minutes, not months.",
+    "Check homepage metadata, sampled internal links, and available mobile performance measurements with RankyPulse.",
   icons: {
     icon: [
       { url: "/favicon.svg", type: "image/svg+xml" },

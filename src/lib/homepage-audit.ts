@@ -250,7 +250,7 @@ export function buildAuditData(
       priority: 'medium',
       status: 'open',
       title: 'No JSON-LD detected in the fetched homepage',
-      description: 'The fetched HTML contained no JSON-LD script. This check covers JSON-LD presence only.',
+      description: 'The fetched HTML contained no JSON-LD script. If a supported structured-data type fits this page, add the relevant markup and verify it before rescanning.',
       impact: 'Relevant supported markup can help search engines understand the page.',
       timeEstimateMinutes: 15,
       howToFix: [

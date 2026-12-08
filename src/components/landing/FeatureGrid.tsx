@@ -40,10 +40,10 @@ const PILLARS = [
     personaColor: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
     iconBg: "bg-emerald-500/10 border-emerald-500/20",
     icon: <TrendingUp size={20} className="text-emerald-400" />,
-    title: "See How Many Visitors You're Losing",
+    title: "See What Your Homepage Actually Returns",
     description:
-      "Every issue shows a real number: how many visits per month you're missing. Fix the top 3 issues and gain hundreds of free visitors.",
-    highlight: "Real numbers, not vague advice",
+      "Check the title, description, headings and sampled link responses. Use the findings to decide what to fix first.",
+    highlight: "Observed homepage evidence",
     highlightColor: "text-emerald-400",
   },
   {

@@ -7,14 +7,14 @@ const STEPS = [
   {
     num: "①",
     title: "Enter your domain",
-    body: "Any URL. No account needed. Works on any site, any size.",
+    body: "Enter a public website address to start a homepage scan.",
     time: "⏱ 30 seconds",
     color: "#6366f1",
   },
   {
     num: "②",
-    title: "See what's broken — and what it costs",
-    body: "Every issue shows exactly how many visits/month you're missing because of it.",
+    title: "Review what the scan found",
+    body: "See what was checked, the evidence behind each finding, and which measurements were unavailable.",
     time: "⏱ 1 minute",
     color: "#f59e0b",
   },
@@ -50,7 +50,7 @@ export function HowItWorks() {
             className="font-['Fraunces'] font-bold leading-tight tracking-tight text-white"
             style={{ fontSize: "clamp(28px, 4vw, 48px)" }}
           >
-            From broken to ranking{" "}
+            From scan to fixes{" "}
             <span className="italic text-indigo-400">in 3 steps</span>
           </h2>
         </motion.div>

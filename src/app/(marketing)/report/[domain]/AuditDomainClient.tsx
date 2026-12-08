@@ -211,7 +211,7 @@ export function AuditDomainClient({ domain: rawDomain }: { domain: string }) {
   return (
     <div className="audit-dark min-h-screen">
       {/* Hidden PDF cover page — off-screen capture target */}
-      {auditData.evidence.htmlComplete && <PdfCoverPage domain={domain} score={auditData.score} />}
+      {auditData.evidence.htmlComplete && <PdfCoverPage domain={domain} score={auditData.score} scannedAt={auditData.lastScanned} />}
 
       <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
         <div className="space-y-6">
