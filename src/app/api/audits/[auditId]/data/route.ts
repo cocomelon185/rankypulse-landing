@@ -48,27 +48,23 @@ export async function GET(
       return NextResponse.json({ error: "Audit not found" }, { status: 404 });
     }
 
-    // Fetch all audit pages for this job
-    const { data: rawPages } = await supabaseAdmin
-      .from("audit_pages")
-      .select("url, score, issues")
-      .eq("job_id", auditId);
+    const pages: AuditPage[] = [];
+    const batchSize = 500;
+    for (let offset = 0; ; offset += batchSize) {
+      const { data: rawPages, error: pageError } = await supabaseAdmin
+        .from("audit_pages").select("url, score, issues")
+        .eq("job_id", auditId).neq("url", "__site_level__")
+        .order("url").range(offset, offset + batchSize - 1);
+      if (pageError) throw pageError;
+      pages.push(...(rawPages ?? []));
+      if (!rawPages || rawPages.length < batchSize) break;
+    }
 
-    // Exclude __site_level__ synthetic page
-    const pages: AuditPage[] = (rawPages ?? [])
-      .filter((p) => p.url !== "__site_level__")
-      .map((p) => ({
-        url: p.url,
-        score: p.score ?? null,
-        issues: Array.isArray(p.issues) ? (p.issues as RawIssue[]) : [],
-      }));
-
-    // Aggregate issues across all pages grouped by issue ID
-    const issueMap: Record<string, { sev: string; count: number }> = {};
+    const issueMap: Record<string, { sev: string; count: number; evidence: string }> = {};
     for (const page of pages) {
       for (const issue of page.issues ?? []) {
         if (!issueMap[issue.id]) {
-          issueMap[issue.id] = { sev: issue.sev, count: 0 };
+          issueMap[issue.id] = { sev: issue.sev, count: 0, evidence: issue.msg };
         }
         issueMap[issue.id].count++;
       }
@@ -77,7 +73,7 @@ export async function GET(
     // Map to display format using ISSUE_META
     const impactOrder: Record<string, number> = { error: 0, warning: 1, notice: 2 };
     const issues = Object.entries(issueMap)
-      .map(([id, { sev, count }]) => {
+      .map(([id, { sev, count, evidence }]) => {
         const meta = ISSUE_META[id] ?? {
           label: id.replace(/_/g, " ").replace(/\b\w/g, (c: string) => c.toUpperCase()),
           impact: "low" as const,
@@ -90,7 +86,7 @@ export async function GET(
           id,
           severity,
           title: meta.label,
-          description: meta.gain ?? "Fix this issue to improve your SEO performance",
+          description: evidence || "Review the affected pages for this finding.",
           urlsAffected: count,
           trend: "0",
           discovered: job.created_at,
@@ -123,7 +119,8 @@ export async function GET(
       notices,
       domain: job.domain,
       crawledAt: job.updated_at ?? job.created_at,
-      totalPages: pages.length || job.pages_crawled || 0,
+      totalPages: pages.length,
+      attemptedPages: job.pages_crawled ?? pages.length,
       status: job.status,
       issues,
     });

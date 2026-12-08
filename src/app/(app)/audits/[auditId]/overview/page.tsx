@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ExportPdfButton } from "@/components/audit/ExportPdfButton";
 import { useParams, useRouter } from "next/navigation";
 import { AlertCircle, AlertTriangle, Info, FileText, Wrench, ChevronLeft, Globe } from "lucide-react";
 
@@ -20,6 +21,7 @@ interface AuditOverviewData {
   domain: string;
   crawledAt: string | null;
   totalPages: number;
+  attemptedPages: number;
   status: string;
   issues: AuditIssue[];
 }
@@ -102,10 +104,24 @@ export default function AuditOverviewPage() {
           {data.crawledAt && (
             <p className="text-xs text-gray-500">
               Crawled {new Date(data.crawledAt).toLocaleDateString("en", { dateStyle: "medium" })} ·{" "}
-              {data.totalPages} pages
+              {data.totalPages} pages analyzed{data.attemptedPages > data.totalPages ? ` of ${data.attemptedPages} attempted` : ""}
             </p>
           )}
         </div>
+
+        {data.status === "completed" && data.totalPages > 0 && (
+          <ExportPdfButton audit={{
+            domain: data.domain,
+            title: "Full-site audit",
+            scope: `${data.totalPages} pages analyzed out of ${data.attemptedPages} attempted.`,
+            score: data.healthScore,
+            scannedAt: data.crawledAt,
+            findings: data.issues.map((issue) => ({
+              title: issue.title,
+              detail: `${issue.severity.toUpperCase()} | ${issue.urlsAffected} affected pages. ${issue.description}`,
+            })),
+          }} />
+        )}
 
         {/* Score + E/W/N cards */}
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -113,7 +129,7 @@ export default function AuditOverviewPage() {
           <div className="col-span-2 lg:col-span-1 flex flex-col items-center justify-center rounded-2xl border border-white/[0.06] bg-white/[0.03] p-6 shadow-sm">
             <span className="text-xs font-semibold uppercase tracking-widest text-gray-500 mb-2">SEO Score</span>
             <span className="text-5xl font-bold tabular-nums" style={{ color: scoreColor }}>
-              {data.healthScore}
+              {data.totalPages ? data.healthScore : "—"}
             </span>
             <span className="text-xs text-gray-500 mt-1">/ 100</span>
           </div>
@@ -169,7 +185,7 @@ export default function AuditOverviewPage() {
             <FileText className="h-5 w-5 text-indigo-400 shrink-0" />
             <div>
               <p className="text-sm font-semibold text-white">Crawled Pages</p>
-              <p className="text-xs text-gray-400">{data.totalPages} pages</p>
+              <p className="text-xs text-gray-400">{data.totalPages} pages analyzed{data.attemptedPages > data.totalPages ? ` of ${data.attemptedPages} attempted` : ""}</p>
             </div>
           </button>
 

@@ -27,6 +27,7 @@ export function FullAuditProgress({ domain }: { domain: string }) {
     const [errorMsg, setErrorMsg] = useState("");
 
     const crawlRef = useRef(false);
+    useEffect(() => () => { crawlRef.current = false; }, []);
 
     const startCrawl = async () => {
         if (!isAuthenticated) {
@@ -40,17 +41,17 @@ export function FullAuditProgress({ domain }: { domain: string }) {
             const res = await fetch("/api/crawl/full/start", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ domain, plan: "free" }), // Replace with actual plan logic if needed
+                body: JSON.stringify({ domain }),
             });
-            if (!res.ok) throw new Error("Failed to start crawl");
             const data = await res.json();
+            if (!res.ok || !data.jobId) throw new Error(data.error || "Failed to start crawl");
             setJobId(data.jobId);
             // Persist auditId + domain so all pages know the active full audit
             setActiveAudit(data.jobId, domain);
             crawlRef.current = true;
             runNextLoop(data.jobId);
-        } catch (e: any) {
-            setErrorMsg(e.message);
+        } catch (error) {
+            setErrorMsg(error instanceof Error ? error.message : "Failed to start crawl");
             setIsCrawling(false);
         }
     };
@@ -60,17 +61,22 @@ export function FullAuditProgress({ domain }: { domain: string }) {
 
         try {
             const res = await fetch(`/api/crawl/full/next?job_id=${id}`);
-            if (!res.ok) {
-                throw new Error("Crawl chunk failed");
-            }
             const data = await res.json();
+            if (!res.ok) {
+                throw new Error(data.error || "Crawl interrupted. You can resume.");
+            }
+            if (!crawlRef.current) return;
+            if (data.busy) {
+                setTimeout(() => runNextLoop(id), 1000);
+                return;
+            }
 
             if (data.url) {
                 setLogs((prev) => [
                     {
                         url: data.url,
-                        status: "success",
-                        score: data.score || 0,
+                        status: data.warning ? "error" : "success",
+                        score: data.score ?? 0,
                         issuesFound: data.issuesFound || 0,
                         issues: data.issues
                     },
@@ -95,11 +101,11 @@ export function FullAuditProgress({ domain }: { domain: string }) {
             // Polite delay between requests
             setTimeout(() => runNextLoop(id), 1000);
 
-        } catch (e: any) {
+        } catch (error) {
             // Pause on error
             setIsCrawling(false);
             crawlRef.current = false;
-            setErrorMsg("Connection interrupted. You can resume.");
+            setErrorMsg(error instanceof Error ? error.message : "Connection interrupted. You can resume.");
         }
     };
 
@@ -123,8 +129,9 @@ export function FullAuditProgress({ domain }: { domain: string }) {
                     Full-Site Background Audit (Pro Feature)
                 </h3>
                 <p className="font-['DM_Sans'] text-sm text-[var(--text-secondary)] mt-1 mb-4">
-                    Crawl up to 200 pages on your site to find deep broken links, duplicate content, and orphaned pages.
+                    Analyze multiple pages on your site. Your plan determines the crawl limit.
                 </p>
+                {errorMsg && <p role="alert" className="mb-2 text-red-300">{errorMsg}</p>}
                 <button
                     onClick={startCrawl}
                     className="rounded-lg bg-[var(--accents-indigo)] px-5 py-2.5 font-['DM_Sans'] text-sm font-medium text-white transition-opacity hover:opacity-90"
@@ -183,9 +190,9 @@ export function FullAuditProgress({ domain }: { domain: string }) {
                     <div key={i} className="flex items-center justify-between text-xs font-mono text-gray-400 opacity-90 transition-all duration-300">
                         <span className="truncate w-1/2 text-gray-300">{log.url}</span>
                         <div className="flex gap-4 w-1/2 justify-end">
-                            <span className="text-red-400">{log.issuesFound} issues</span>
+                            <span className="text-red-400">{log.status === "error" ? "Unavailable" : `${log.issuesFound} issues`}</span>
                             <span className={log.score && log.score >= 80 ? "text-emerald-400" : "text-yellow-400"}>
-                                Score: {log.score}
+                                {log.status !== "error" && `Score: ${log.score}`}
                             </span>
                         </div>
                     </div>

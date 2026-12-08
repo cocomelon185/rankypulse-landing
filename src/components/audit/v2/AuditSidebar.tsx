@@ -83,17 +83,18 @@ export function AuditSidebar({
 
   const handleEmailSubmit = async () => {
     if (!email.includes("@")) return;
-    setEmailSent(true);
     try {
       const reportUrl = typeof window !== "undefined" ? window.location.href : "";
-      await fetch("/api/email-report", {
+      const response = await fetch("/api/email-report", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, domain: data.domain, reportUrl, siteUrl: `https://${data.domain}` }),
       });
-      toast.success("Report sent! Check your inbox.");
+      if (!response.ok) throw new Error("Email request failed");
+      setEmailSent(true);
+      toast.success("Report email accepted for delivery.");
     } catch {
-      // silently fail — user already saw success state
+      toast.error("Could not send the report email. Try again.");
     }
   };
 

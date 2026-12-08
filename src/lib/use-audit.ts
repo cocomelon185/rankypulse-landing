@@ -16,6 +16,7 @@ export interface RoadmapTask {
 }
 
 export interface BrandingConfig {
+  agencyName?: string;
   logoUrl: string | null;
   primaryColor: string;
   shareEnabled: boolean;
