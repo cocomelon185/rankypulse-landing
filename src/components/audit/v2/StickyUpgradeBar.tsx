@@ -76,7 +76,7 @@ export function StickyUpgradeBar() {
               <span className="font-semibold text-white">
                 🔒 {lockedCount} {lockedCount === 1 ? "fix" : "fixes"} still locked
               </span>
-              {" — "}fix {lockedCount === 1 ? "it" : "them"} to gain +{extraMin}–{extraMax} visits/mo
+              {extraMax > 0 && ` · Estimated +${extraMin}–${extraMax} visits/mo`}
             </p>
 
             <button

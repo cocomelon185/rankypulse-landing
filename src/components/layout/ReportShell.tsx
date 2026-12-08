@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { Sidebar, MobileSidebar } from "@/components/layout/Sidebar";
@@ -7,7 +8,7 @@ import { TopNav } from "@/components/layout/TopNav";
 
 /**
  * A lightweight shell for public report pages (/report/[domain]).
- * - Always shows the TopNav (no auth redirect)
+ * - Shows public navigation to guests
  * - Shows Sidebar only when user is logged in
  */
 export function ReportShell({ children }: { children: React.ReactNode }) {
@@ -17,8 +18,17 @@ export function ReportShell({ children }: { children: React.ReactNode }) {
 
     return (
         <div className="flex flex-col min-h-screen bg-[#0d0f14] overflow-hidden">
-            {/* Always-visible Top Navbar */}
-            <TopNav onMenuClick={() => setMobileMenuOpen(true)} />
+            {isLoggedIn ? (
+                <TopNav onMenuClick={() => setMobileMenuOpen(true)} />
+            ) : (
+                <nav aria-label="RankyPulse" className="flex h-14 shrink-0 items-center justify-between border-b border-white/10 px-6 text-white">
+                    <Link href="/" className="font-semibold">RankyPulse</Link>
+                    <div className="flex items-center gap-4 text-sm">
+                        <Link href="/audit">Run an audit</Link>
+                        <Link href="/auth/signin">Sign in</Link>
+                    </div>
+                </nav>
+            )}
 
             <div className="flex flex-1 overflow-hidden h-[calc(100vh-56px)]">
                 {/* Sidebar — only shown to authenticated users to avoid SEO redirect signals */}

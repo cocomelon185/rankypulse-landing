@@ -149,7 +149,7 @@ export function FindingsBoard({ highlightedId }: { highlightedId: string | null 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-6">
         <SectionHeading
           title="Findings"
-          subtitle="Priority-sorted issues with inline fix guides and SERP previews"
+          subtitle="Observed findings with suggested fixes"
         />
         <div className="flex shrink-0 items-center gap-1 rounded-xl border border-white/[0.08] bg-white/[0.03] p-1">
           <button

@@ -7,7 +7,7 @@ import {
     fetchPSI,
     extractInternalLinks,
     checkBrokenLinks,
-} from "@/app/api/crawl/route";
+} from "@/lib/homepage-audit";
 
 export const maxDuration = 45;
 
@@ -375,7 +375,7 @@ export async function GET(req: NextRequest) {
 
             [html, psi] = await Promise.all([
                 withTimeout(fetchHTMLPromise(), 9000, ""),
-                isRoot ? withTimeout(fetchPSI(cleanDomain), 10000, null) : Promise.resolve(null),
+                isRoot ? withTimeout(fetchPSI(targetUrl), 10000, null) : Promise.resolve(null),
             ]);
         } catch (e) {
             fetchError = e instanceof Error ? e.message : "Fetch failed";
@@ -438,8 +438,9 @@ export async function GET(req: NextRequest) {
         let internalLinks: string[] = [];
         let brokenLinks: string[] = [];
         if (html) {
-            internalLinks = extractInternalLinks(html, cleanDomain);
-            brokenLinks = await withTimeout(checkBrokenLinks(internalLinks.slice(0, 3)), 2500, []);
+            internalLinks = extractInternalLinks(html, redirectChain.at(-1) ?? targetUrl);
+            const linkResults = await checkBrokenLinks(internalLinks.slice(0, 3));
+            brokenLinks = linkResults.filter(({ status }) => status === 404 || status === 410).map(({ url }) => url);
         }
 
         // 5. Run compact audit
