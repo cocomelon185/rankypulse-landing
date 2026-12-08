@@ -98,10 +98,12 @@ export function IssueCard({
               <Clock className="h-3 w-3" />
               {issue.timeEstimateMinutes} min
             </span>
-            <span className="flex items-center gap-1 text-xs text-[var(--text-muted)]">
-              <TrendingUp className="h-3 w-3" />
-              +{issue.trafficImpact.min}–{issue.trafficImpact.max} visits/mo
-            </span>
+            {issue.trafficImpact.max > 0 && (
+              <span className="flex items-center gap-1 text-xs text-[var(--text-muted)]">
+                <TrendingUp className="h-3 w-3" />
+                +{issue.trafficImpact.min}–{issue.trafficImpact.max} visits/mo
+              </span>
+            )}
             <EffortImpactBadge
               timeEstimateMinutes={issue.timeEstimateMinutes}
               impact={
@@ -136,7 +138,10 @@ export function IssueCard({
           >
             <div className="border-t border-white/[0.06] px-4 pb-4 pt-4">
               {/* SERP Preview */}
-              <SerpPreview before={issue.serpBefore} after={issue.serpAfter} />
+              {issue.serpBefore.description !== issue.serpAfter.description ||
+                issue.serpBefore.title !== issue.serpAfter.title || issue.serpBefore.url !== issue.serpAfter.url ? (
+                  <SerpPreview before={issue.serpBefore} after={issue.serpAfter} />
+                ) : null}
 
               {/* How to Fix */}
               <div className="mt-5">

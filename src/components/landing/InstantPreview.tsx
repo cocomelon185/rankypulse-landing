@@ -304,10 +304,9 @@ export function InstantPreview({
                 <LockedRow count={lockedCount} />
               </>
             )}
-            <TrafficBanner
-              min={estimatedTrafficLoss.min}
-              max={estimatedTrafficLoss.max}
-            />
+            {estimatedTrafficLoss.max > 0 && (
+              <TrafficBanner min={estimatedTrafficLoss.min} max={estimatedTrafficLoss.max} />
+            )}
           </div>
         </div>
 

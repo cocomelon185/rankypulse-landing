@@ -32,7 +32,7 @@ export function ReauditButton({ domain, onComplete }: ReauditButtonProps) {
 
     // Kick off real crawl in parallel with the stage animation
     const fetchPromise: Promise<AuditData | null> = fetch(
-      `/api/crawl?domain=${encodeURIComponent(domain)}`
+      `/api/crawl?domain=${encodeURIComponent(domain)}&fresh=1`
     )
       .then((r) => (r.ok ? (r.json() as Promise<AuditData>) : null))
       .catch(() => null);
@@ -56,7 +56,7 @@ export function ReauditButton({ domain, onComplete }: ReauditButtonProps) {
     await new Promise<void>((r) => setTimeout(r, 400));
     setIsRunning(false);
 
-    if (data && !("error" in data && data.error)) {
+    if (data && !("error" in data) && data.evidence?.htmlComplete) {
       onComplete?.(data);
     }
   };

@@ -72,7 +72,7 @@ export async function GET(req: NextRequest) {
                 const auditData = await crawlRes.json();
                 const currentScore = auditData.score;
 
-                if (typeof currentScore !== 'number') continue;
+                if (typeof currentScore !== 'number' || !auditData.evidence?.htmlComplete) continue;
 
                 // 4. Update the database with the new score
                 await supabaseAdmin

@@ -97,10 +97,12 @@ function RoadmapStep({ issue, order, isLocked, status, isLast, onOpenFix, onSkip
                 <Clock className="h-3 w-3" />
                 {issue.timeEstimateMinutes} min
               </span>
-              <span className="flex items-center gap-1 text-xs text-[var(--text-muted)]">
-                <TrendingUp className="h-3 w-3" />
-                +{issue.trafficImpact.min}–{issue.trafficImpact.max}/mo
-              </span>
+              {issue.trafficImpact.max > 0 && (
+                <span className="flex items-center gap-1 text-xs text-[var(--text-muted)]">
+                  <TrendingUp className="h-3 w-3" />
+                  +{issue.trafficImpact.min}–{issue.trafficImpact.max}/mo
+                </span>
+              )}
             </div>
             {status === "locked" ? (
               <div className="relative mt-1.5">
@@ -199,7 +201,7 @@ function UpgradePaywallBanner({
             <p className="font-display text-[15px] font-bold text-white">
               {lockedIssues.length}{" "}
               {lockedIssues.length === 1 ? "fix" : "fixes"} locked — unlock{" "}
-              <span style={{ color: "#6ee7b7" }}>+{extraMin}–{extraMax} visits/mo</span>
+              {extraMax > 0 && <span style={{ color: "#6ee7b7" }}>+{extraMin}–{extraMax} visits/mo</span>}
             </p>
           </div>
           <p className="mb-3 text-[12px] text-[var(--text-secondary)]">

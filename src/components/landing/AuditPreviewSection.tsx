@@ -232,7 +232,7 @@ export function AuditPreviewSection() {
             Actionable data at a glance.
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-base text-slate-400">
-            This is a real render of the RankyPulse audit engine — site health score, traffic opportunity, and niche benchmarks all in one view.
+            Sample report with illustrative data. Run a homepage scan to see findings for your site.
           </p>
         </motion.div>
 

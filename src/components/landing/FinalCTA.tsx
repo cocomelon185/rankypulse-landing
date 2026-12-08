@@ -7,6 +7,7 @@ import { Search, Zap } from "lucide-react";
 import { extractAuditDomain, isValidExtractedDomain } from "@/lib/url-validation";
 import { useAuth } from "@/hooks/useAuth";
 import { InstantPreview } from "@/components/landing/InstantPreview";
+import type { HomepageAuditEvidence } from "@/lib/audit-data";
 import type { PreviewResult, PreviewError } from "@/components/landing/InstantPreview";
 
 export function FinalCTA() {
@@ -66,7 +67,7 @@ export function FinalCTA() {
       const res = await fetch(`/api/crawl?domain=${encodeURIComponent(cleaned)}`, {
         signal: controller.signal,
       });
-      const data = await res.json() as PreviewResult | PreviewError;
+      const data = await res.json() as (PreviewResult & { evidence?: HomepageAuditEvidence }) | PreviewError;
 
       if ("error" in data && data.error) {
         const errData = data as PreviewError;
@@ -78,7 +79,10 @@ export function FinalCTA() {
           setScanError("Something went wrong. Please try again.");
         }
       } else {
-        setPreviewData(data as PreviewResult);
+        const result = data as PreviewResult & { evidence?: HomepageAuditEvidence };
+        if (result.evidence?.htmlComplete) setPreviewData(result);
+        else if (result.evidence) router.push(`/report/${cleaned}`);
+        else setScanError("The scan did not return verifiable results. Please try again.");
       }
     } catch (err) {
       setScanError(

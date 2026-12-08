@@ -15,12 +15,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { domain } = await params;
   return {
     title: { absolute: `Free SEO Audit for ${domain} — Scores, Issues & Fixes | RankyPulse` },
-    description: clampDesc(`Free SEO audit for ${domain} — health score, broken links, meta tags, page speed, and Core Web Vitals. Instant prioritised fix list. No signup needed.`),
+    description: clampDesc(`Scan one homepage for SEO findings, available mobile lab measurements, and a sample of internal links.`),
     robots: { index: true, follow: true },
     alternates: { canonical: `${BASE}/report/${domain}` },
     openGraph: {
       title: `SEO Audit Report: ${domain}`,
-      description: `Full SEO analysis for ${domain} — health score, issues, and step-by-step fixes.`,
+      description: `Homepage scan for ${domain} with observed SEO findings and suggested fixes.`,
       url: `${BASE}/report/${domain}`,
       siteName: "RankyPulse",
       type: "website",
@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     twitter: {
       card: "summary_large_image",
       title: `SEO Audit Report: ${domain}`,
-      description: `Full SEO analysis for ${domain} — health score, issues, and step-by-step fixes.`,
+      description: `Homepage scan for ${domain} with observed SEO findings and suggested fixes.`,
       images: [`${BASE}/og.jpg`],
     },
   };
@@ -43,7 +43,7 @@ export default async function AuditDomainPage({ params }: Props) {
     "@context": "https://schema.org",
     "@type": "WebPage",
     name: `SEO Audit Report for ${domain}`,
-    description: `Free SEO audit for ${domain}. See health score, broken links, missing meta tags, Core Web Vitals and a prioritised fix list.`,
+    description: `Homepage scan for ${domain} with observed SEO findings.`,
     url: `${BASE}/report/${domain}`,
     isPartOf: {
       "@type": "WebSite",
@@ -64,7 +64,7 @@ export default async function AuditDomainPage({ params }: Props) {
     <ReportShell>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
 
       {/* ── Server-rendered case study — visible to Googlebot before JS loads ── */}
@@ -89,26 +89,20 @@ export default async function AuditDomainPage({ params }: Props) {
           Free SEO Audit for {domain}
         </h1>
 
-        {/* Feature checklist */}
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 text-xs text-gray-400 mb-6">
-          {[
-            "SEO Health Score",
-            "Broken Link Checker",
-            "Missing Meta Tags",
-            "Page Speed Analysis",
-            "Core Web Vitals",
-            "Prioritised Fix List",
-          ].map((feature) => (
-            <div key={feature} className="flex items-center gap-1.5">
-              <span className="text-green-400">✓</span> {feature}
-            </div>
-          ))}
-        </div>
+      </div>
+
+      <Suspense fallback={null}>
+        <AuditDomainClient domain={domain} />
+      </Suspense>
+
+      <div className="px-6 pb-6 max-w-3xl">
+        <h2 className="mb-3 text-xl font-semibold text-white">General SEO guidance</h2>
+        <p className="mb-4 text-sm text-gray-300">Examples and background about this type of site.</p>
 
         {/* ── Section 1: SEO Summary ── */}
         <section className="mb-6 border border-white/5 rounded-xl p-5 bg-white/[0.02]">
           <h2 className="text-base font-semibold text-white mb-2">
-            SEO Summary for {domain}
+            Background on {domain}
           </h2>
           <p className="text-gray-400 text-sm leading-relaxed">
             {insight.verdict}
@@ -133,7 +127,7 @@ export default async function AuditDomainPage({ params }: Props) {
         {/* ── Section 3: How to Fix ── */}
         <section className="mb-6 border border-white/5 rounded-xl p-5 bg-white/[0.02]">
           <h2 className="text-base font-semibold text-white mb-3">
-            How to Fix These Issues
+            Examples of SEO fixes
           </h2>
           <ol className="space-y-2">
             {insight.fixes.map((fix, i) => (
@@ -200,18 +194,7 @@ export default async function AuditDomainPage({ params }: Props) {
           </div>
         </section>
 
-        {/* Divider before live results */}
-        <div className="flex items-center gap-3 mb-4">
-          <div className="flex-1 border-t border-white/5" />
-          <span className="text-xs text-gray-500">Live Audit Results</span>
-          <div className="flex-1 border-t border-white/5" />
-        </div>
       </div>
-
-      {/* ── Dynamic client audit ── */}
-      <Suspense fallback={null}>
-        <AuditDomainClient domain={domain} />
-      </Suspense>
     </ReportShell>
   );
 }

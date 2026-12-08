@@ -17,13 +17,13 @@ const STATS = [
 const TRUST_PILLS = [
   { icon: Eye, text: "No signup required" },
   { icon: Clock, text: "5-minute fixes" },
-  { icon: TrendingUp, text: "Real traffic data" },
+  { icon: TrendingUp, text: "Evidence for each check" },
 ];
 
 const DEMO_ISSUES = [
-  { label: "HIGH", color: "yellow", text: "Canonical points to non-preferred URL", traffic: "+120–600/mo" },
+  { label: "HIGH", color: "yellow", text: "Homepage title is missing", traffic: "+120–600/mo" },
   { label: "MEDIUM", color: "blue", text: "Meta description missing on homepage", traffic: "+80–400/mo" },
-  { label: "FIXED", color: "green", text: "Redirect chain resolved", traffic: "+50–200/mo" },
+  { label: "CHECKED", color: "green", text: "Open Graph title present", traffic: "+50–200/mo" },
 ];
 
 function FloatingScorePreview() {
@@ -47,7 +47,7 @@ function FloatingScorePreview() {
           </div>
           <div className="flex items-center gap-2">
             <div className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
-            <span className="font-mono text-xs text-gray-500">rankypulse.com/report/yoursite.com</span>
+            <span className="font-mono text-xs text-gray-500">Sample homepage report</span>
           </div>
           <div className="w-16" />
         </div>
@@ -86,15 +86,14 @@ function FloatingScorePreview() {
                 <span className="flex-1 truncate small text-gray-300">
                   {issue.text}
                 </span>
-                <span className="flex-shrink-0 small text-emerald-400">{issue.traffic}</span>
               </div>
             ))}
             <div
               className="mt-1 flex items-center justify-between rounded-lg border border-indigo-500/20 p-2.5"
               style={{ background: "rgba(99,102,241,0.08)" }}
             >
-              <span className="small text-[var(--landing-text-secondary)]">You could be gaining</span>
-              <span className="text-sm font-bold text-indigo-300">300–1,500 visits/mo</span>
+              <span className="small text-[var(--landing-text-secondary)]">Scan scope</span>
+              <span className="text-sm font-bold text-indigo-300">Homepage and sampled links</span>
             </div>
           </div>
         </div>
@@ -177,7 +176,7 @@ export function Hero() {
           transition={{ delay: 0.15, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
           className="h1 mb-6 leading-[1.06] text-foreground"
         >
-          Find Out Why Google Isn&apos;t Ranking Your Website
+          Find SEO issues on your homepage
         </motion.h1>
 
         {/* Subheadline */}
@@ -187,8 +186,7 @@ export function Hero() {
           transition={{ delay: 0.25, duration: 0.5 }}
           className="mx-auto mb-10 max-w-2xl text-xl leading-relaxed text-gray-600 dark:text-gray-400"
         >
-          Type your website address. We scan it, show you exactly what&apos;s broken, and give you a step-by-step fix list.{" "}
-          <span className="text-foreground">No tech skills needed. Results in 60 seconds.</span>
+          Enter your website address to check its homepage metadata and sample internal links. See what the scan observed and where to start.
         </motion.p>
 
         {/* Input */}

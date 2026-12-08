@@ -1,8 +1,25 @@
+export interface HomepageAuditEvidence {
+  pageUrl: string;
+  htmlComplete: boolean;
+  title: string;
+  metaDescription: string;
+  canonical: string;
+  h1Count: number;
+  hasOpenGraphTitle: boolean;
+  hasJsonLd: boolean;
+  robots: string;
+  performanceScore: number | null;
+  labLcpSeconds: number | null;
+  labCls: number | null;
+  links: { url: string; status: number | null }[];
+}
+
 export interface AuditData {
   domain: string;
   score: number;
   scoreHistory: { date: string; score: number }[];
   lastScanned: string;
+  evidence?: HomepageAuditEvidence;
   estimatedTrafficLoss: { min: number; max: number };
   confidence: "Low" | "Medium" | "High";
   categories: {

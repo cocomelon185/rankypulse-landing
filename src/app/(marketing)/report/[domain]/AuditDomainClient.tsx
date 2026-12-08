@@ -1,21 +1,12 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
-import { useSearchParams } from "next/navigation";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useScrollToIssue } from "@/hooks/useScrollToIssue";
-import { AuditHero } from "@/components/audit/v2/AuditHero";
-import { IssueRadar } from "@/components/audit/v2/IssueRadar";
 import { FindingsBoard } from "@/components/audit/v2/FindingsBoard";
-import { TrafficOpportunity } from "@/components/audit/v2/TrafficOpportunity";
 import { ActionRoadmap } from "@/components/audit/v2/ActionRoadmap";
-import { AuditSidebar } from "@/components/audit/v2/AuditSidebar";
-import { CompetitorBenchmark } from "@/components/audit/v2/CompetitorBenchmark";
-import { AhaMomentBanner } from "@/components/audit/v2/AhaMomentBanner";
-import { SocialProofStrip } from "@/components/audit/v2/SocialProofStrip";
 import { FullAuditProgress } from "@/components/audit/FullAuditProgress";
 import { StickyUpgradeBar } from "@/components/audit/v2/StickyUpgradeBar";
-import { AuditLoadingScreen } from "@/components/audit/AuditLoadingScreen";
 import {
   UnreachableErrorState,
   TimeoutErrorState,
@@ -26,82 +17,69 @@ import { useAuditStore } from "@/lib/use-audit";
 import { useAuth } from "@/hooks/useAuth";
 import { incrementAuditsUsed } from "@/lib/billing-store";
 import { setActiveAudit } from "@/lib/audit-context";
-import { MOCK_AUDIT } from "@/lib/audit-data";
 import { ExportPdfButton } from "@/components/audit/ExportPdfButton";
+import type { AuditData, HomepageAuditEvidence } from "@/lib/audit-data";
 import { PdfCoverPage } from "@/components/audit/PdfCoverPage";
 
 type ErrorKind = "unreachable" | "rate_limited" | "timeout" | "failed";
 
-function TopFixesSnapshot() {
-  const router = useRouter();
-  const data = useAuditStore((s) => s.data);
-  const topIssues = data.issues
-    .filter((issue) => issue.status === "open" || issue.status === "in-progress")
-    .slice(0, 3);
-
-  if (topIssues.length === 0) {
-    return (
-      <section className="audit-card p-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">Action Center</p>
-            <h2 className="mt-1 font-display text-2xl font-semibold text-[var(--text-primary)]">Your score is strong.</h2>
-            <p className="mt-2 text-sm text-[var(--text-secondary)]">
-              No urgent fixes surfaced in this audit. Re-run after your next major content or site update.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => router.push("/app/action-center")}
-            className="rounded-lg border border-white/10 px-4 py-2 text-sm font-semibold text-[var(--text-primary)] transition hover:bg-white/[0.04]"
-          >
-            Open Action Center
-          </button>
-        </div>
-      </section>
-    );
-  }
-
+function ScanEvidence({ evidence, score, scannedAt, onRefresh }: {
+  evidence: HomepageAuditEvidence;
+  score: number;
+  scannedAt: string;
+  onRefresh: () => void;
+}) {
+  const absent = evidence.htmlComplete ? "Missing" : "Unavailable in partial HTML";
+  const rows = [
+    ["Fetched URL", evidence.pageUrl],
+    ["HTML title", evidence.title || absent],
+    ["HTML meta description", evidence.metaDescription || absent],
+    ["Declared canonical", evidence.canonical || (evidence.htmlComplete ? "None found in HTML" : absent)],
+    ["H1 elements", String(evidence.h1Count)],
+    ["Open Graph title", evidence.hasOpenGraphTitle ? "Present" : absent],
+    ["JSON-LD script", evidence.hasJsonLd ? "Present" : (evidence.htmlComplete ? "None detected" : absent)],
+    ["Robots meta tag", evidence.robots || (evidence.htmlComplete ? "None found in HTML" : absent)],
+    ["Mobile lab performance", evidence.performanceScore === null ? "Unavailable" : `${evidence.performanceScore}/100`],
+    ["Mobile lab LCP", evidence.labLcpSeconds === null ? "Unavailable" : `${evidence.labLcpSeconds} s`],
+    ["Mobile lab CLS", evidence.labCls === null ? "Unavailable" : String(evidence.labCls)],
+  ];
   return (
     <section className="audit-card p-6">
-      <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-        <div className="max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">Action Center</p>
-          <h2 className="mt-1 font-display text-2xl font-semibold text-[var(--text-primary)]">
-            Your score is {data.score}. Start with these top fixes.
-          </h2>
-          <p className="mt-2 text-sm text-[var(--text-secondary)]">
-            These are the highest-impact issues surfaced by the audit. Fixing them first gives users the clearest path from score to action.
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-semibold text-white">Homepage scan results</h2>
+          <p className="mt-2 text-sm text-gray-300">
+            {evidence.htmlComplete ? <>RankyPulse checklist score <strong>{score}/100</strong></> : "Partial HTML scan"}
+            {" · "}Scanned <time dateTime={scannedAt}>{new Date(scannedAt).toLocaleString()}</time>
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => router.push("/app/action-center")}
-          className="rounded-lg bg-[var(--accent-primary)] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[var(--accent-primary)]/90"
-        >
-          Open Action Center
+        <button type="button" onClick={onRefresh} className="rounded-lg border border-white/20 px-4 py-2 text-sm text-white">
+          Run fresh scan
         </button>
       </div>
-
-      <div className="mt-5 grid gap-3 md:grid-cols-3">
-        {topIssues.map((issue, index) => (
-          <div
-            key={issue.id}
-            className="rounded-xl border border-white/8 bg-white/[0.03] p-4"
-          >
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                Top Fix {index + 1}
-              </span>
-              <span className="rounded-full border border-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                {issue.priority}
-              </span>
-            </div>
-            <p className="mt-3 text-base font-semibold text-[var(--text-primary)]">{issue.title}</p>
-            <p className="mt-2 text-sm text-[var(--text-secondary)]">{issue.description}</p>
+      <p className="mt-3 text-sm text-gray-300">
+        Covers the fetched homepage HTML and up to five same-origin links.
+        Mobile lab measurements are shown when PageSpeed Insights returns them.
+        {!evidence.htmlComplete && " The HTML read was incomplete, so missing elements could not be verified."}
+      </p>
+      <dl className="mt-4 grid gap-3 sm:grid-cols-2">
+        {rows.map(([label, value]) => (
+          <div key={label} className="min-w-0 rounded-lg bg-white/5 p-3">
+            <dt className="text-sm font-semibold text-white">{label}</dt>
+            <dd className="break-words text-sm text-gray-300">{value}</dd>
           </div>
         ))}
-      </div>
+      </dl>
+      <h3 className="mt-4 text-sm font-semibold text-white">Sampled link responses</h3>
+      {evidence.links.length === 0 ? (
+        <p className="text-sm text-gray-300">No same-origin links were sampled.</p>
+      ) : (
+        <ul className="mt-2 space-y-1 break-words text-sm text-gray-300">
+          {evidence.links.map(({ url, status }) => (
+            <li key={url}>{url} · {status === null ? "Unavailable" : `HTTP ${status}`}</li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
@@ -121,15 +99,8 @@ export function AuditDomainClient({ domain: rawDomain }: { domain: string }) {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<ErrorKind | null>(null);
 
-  // Prevent double-fetch in React StrictMode, but allow re-fetch when domain changes
-  const fetchedDomain = useRef<string | null>(null);
-  // Track start time so we can enforce minimum display times
-  const crawlStartTime = useRef(0);
-  // Abort in-flight fetch when domain changes or on unmount
   const controllerRef = useRef<AbortController | null>(null);
-  // Current domain we're displaying — guard against stale fetch overwriting store
-  const currentDomainRef = useRef(domain);
-  currentDomainRef.current = domain;
+  const [resultDomain, setResultDomain] = useState<string | null>(null);
 
   const setData = useAuditStore((s) => s.setData);
   const auditData = useAuditStore((s) => s.data);
@@ -150,106 +121,60 @@ export function AuditDomainClient({ domain: rawDomain }: { domain: string }) {
     }
   }, [searchParams, isLoading, setExpandedIssue, scrollToIssue]);
 
-  // Delays a callback so the loading screen always shows for at least `minMs`
-  const withMinTime = (minMs: number, fn: () => void) => {
-    const elapsed = Date.now() - crawlStartTime.current;
-    const remaining = Math.max(0, minMs - elapsed);
-    setTimeout(fn, remaining);
-  };
-
-  const runCrawl = (targetDomain: string) => {
-    crawlStartTime.current = Date.now();
-    setIsLoading(true);
-    setLoadError(null);
-
-    // Abort any previous in-flight fetch
+  const runCrawl = useCallback(async (targetDomain: string, fresh = false) => {
     controllerRef.current?.abort();
     const controller = new AbortController();
     controllerRef.current = controller;
-    // 45s hard timeout — PSI can be slow on cold starts
-    const timeoutId = setTimeout(() => controller.abort(), 45_000);
+    const timeout = setTimeout(() => controller.abort(), 45_000);
+    setIsLoading(true);
+    setLoadError(null);
+    setResultDomain(null);
 
-    fetch(`/api/crawl?domain=${encodeURIComponent(targetDomain)}`, {
-      signal: controller.signal,
-    })
-      .then(async (res) => {
-        clearTimeout(timeoutId);
-        controllerRef.current = null;
-
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-        const data = await res.json();
-
-        // Only apply result if we're still showing this domain (prevents stale fetch overwriting)
-        const stillRelevant = data.domain === currentDomainRef.current;
-
-        if (data.error === "unreachable") {
-          if (stillRelevant) {
-            withMinTime(2_000, () => {
-              setLoadError("unreachable");
-              setIsLoading(false);
-            });
-          }
-          return;
-        }
-
-        if (data.error === "rate_limited") {
-          if (stillRelevant) {
-            withMinTime(2_000, () => {
-              setLoadError("rate_limited");
-              setIsLoading(false);
-            });
-          }
-          return;
-        }
-
-        // Success — only update store if user hasn't navigated away
-        if (stillRelevant) {
-          withMinTime(4_000, () => {
-            setData(data);
-            // Persist active audit context so all pages know which domain was just audited
-            setActiveAudit("local", targetDomain);
-            if (isAuthenticatedRef.current) incrementAuditsUsed();
-            setIsLoading(false);
-          });
-        }
-      })
-      .catch((err: unknown) => {
-        clearTimeout(timeoutId);
-        controllerRef.current = null;
-        const isAbort = err instanceof DOMException && err.name === "AbortError";
-        // Only update state if we're still on this domain
-        if (targetDomain === currentDomainRef.current) {
-          withMinTime(2_000, () => {
-            setLoadError(isAbort ? "timeout" : "failed");
-            setIsLoading(false);
-          });
-        }
+    try {
+      const res = await fetch(`/api/crawl?domain=${encodeURIComponent(targetDomain)}${fresh ? "&fresh=1" : ""}`, {
+        signal: controller.signal,
+        cache: "no-store",
       });
-  };
+      const data: AuditData & { error?: string } = await res.json();
+      if (controllerRef.current !== controller) return;
+
+      if (res.status === 429 || data.error === "rate_limited") {
+        setLoadError("rate_limited");
+      } else if (data.error === "unreachable") {
+        setLoadError("unreachable");
+      } else if (!res.ok || data.error || data.domain !== targetDomain ||
+                 !data.evidence?.pageUrl || !Number.isFinite(data.score) || !Array.isArray(data.issues)) {
+        setLoadError("failed");
+      } else {
+        setData(data);
+        setActiveAudit("local", targetDomain);
+        setResultDomain(targetDomain);
+        if (isAuthenticatedRef.current) incrementAuditsUsed();
+      }
+    } catch {
+      if (controllerRef.current === controller) {
+        setLoadError(controller.signal.aborted ? "timeout" : "failed");
+      }
+    } finally {
+      clearTimeout(timeout);
+      if (controllerRef.current === controller) setIsLoading(false);
+    }
+  }, [setData]);
 
   useEffect(() => {
-    if (fetchedDomain.current === domain) return;
-    fetchedDomain.current = domain;
-    setData({ ...MOCK_AUDIT, domain });
-    runCrawl(domain);
+    void runCrawl(domain);
     return () => {
-      controllerRef.current?.abort();
+      const controller = controllerRef.current;
+      controllerRef.current = null;
+      controller?.abort();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [domain]);
+  }, [domain, runCrawl]);
 
-  // ── Loading ──
   if (isLoading) {
     return (
-      <AuditLoadingScreen
-        domain={domain}
-        maxWaitMs={45_000}
-        onTimeout={() => {
-          setLoadError("timeout");
-          setIsLoading(false);
-        }}
-      />
+      <div role="status" className="p-6 text-gray-300">
+        Fetching homepage HTML and available scan measurements for {domain}…
+      </div>
     );
   }
 
@@ -266,10 +191,7 @@ export function AuditDomainClient({ domain: rawDomain }: { domain: string }) {
     return (
       <TimeoutErrorState
         domain={domain}
-        onRetry={() => {
-          fetchedDomain.current = null;
-          runCrawl(domain);
-        }}
+        onRetry={() => void runCrawl(domain, true)}
       />
     );
   }
@@ -278,84 +200,60 @@ export function AuditDomainClient({ domain: rawDomain }: { domain: string }) {
     return (
       <GenericErrorState
         domain={domain}
-        onRetry={() => {
-          fetchedDomain.current = null;
-          runCrawl(domain);
-        }}
+        onRetry={() => void runCrawl(domain, true)}
       />
     );
   }
 
-  // ── Success: render full audit page ──
+  if (resultDomain !== domain || !auditData.evidence) return null;
+
+  // Render results only after this domain has returned scan evidence.
   return (
     <div className="audit-dark min-h-screen">
       {/* Hidden PDF cover page — off-screen capture target */}
-      <PdfCoverPage domain={domain} score={auditData?.score ?? 0} />
+      {auditData.evidence.htmlComplete && <PdfCoverPage domain={domain} score={auditData.score} scannedAt={auditData.lastScanned} />}
 
-      <main className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 md:px-8">
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <div className="space-y-6">
-            {/* Export button row */}
-            <div className="flex justify-end">
-              <ExportPdfButton domain={domain} />
-            </div>
-            <div id="pdf-hero"><AuditHero /></div>
-            <TopFixesSnapshot />
+      <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
+        <div className="space-y-6">
+          {/* Export button row */}
+          <div className="flex justify-end">
+            {auditData.evidence.htmlComplete && <ExportPdfButton domain={domain} />}
+          </div>
+          <div id="pdf-hero">
+            <ScanEvidence
+              evidence={auditData.evidence}
+              score={auditData.score}
+              scannedAt={auditData.lastScanned}
+              onRefresh={() => void runCrawl(domain, true)}
+            />
+          </div>
 
-            {/* Continue Fix CTA — authenticated users only */}
-            {isAuthenticated && (
-              <div className="flex items-center justify-between rounded-2xl border border-indigo-500/20 bg-indigo-500/5 px-6 py-4">
-                <div>
-                  <p className="font-semibold text-white text-sm">Ready to fix these issues?</p>
-                  <p className="text-xs text-gray-400 mt-0.5">Go to your issues dashboard to start resolving them one by one.</p>
-                </div>
-                <button
-                  onClick={() => router.push("/audits/issues")}
-                  className="whitespace-nowrap rounded-lg bg-indigo-500 px-5 py-2.5 text-sm font-semibold text-white transition-all hover:bg-indigo-400"
-                >
-                  Continue Fix →
-                </button>
+          {/* Continue Fix CTA — authenticated users only */}
+          {isAuthenticated && (
+            <div className="flex items-center justify-between rounded-2xl border border-indigo-500/20 bg-indigo-500/5 px-6 py-4">
+              <div>
+                <p className="font-semibold text-white text-sm">Ready to fix these issues?</p>
+                <p className="text-xs text-gray-400 mt-0.5">Go to your issues dashboard to start resolving them one by one.</p>
               </div>
-            )}
+              <button
+                onClick={() => router.push("/audits/issues")}
+                className="whitespace-nowrap rounded-lg bg-indigo-500 px-5 py-2.5 text-sm font-semibold text-white transition-all hover:bg-indigo-400"
+              >
+                Continue Fix →
+              </button>
+            </div>
+          )}
 
-            <AhaMomentBanner />
-            <SocialProofStrip />
-            <IssueRadar />
-            <div id="pdf-findings"><FindingsBoard highlightedId={highlightedId} /></div>
-            <FullAuditProgress domain={domain} />
-            <TrafficOpportunity />
-            <div id="pdf-roadmap"><ActionRoadmap onScrollToIssue={scrollToIssue} /></div>
-            <CompetitorBenchmark />
-            <SaveDomainTracker domain={domain} />
-            <EmailCaptureBanner domain={domain} />
-            <ShareReportBar domain={domain} />
-          </div>
-
-          <div className="hidden lg:block">
-            <AuditSidebar onScrollToIssue={scrollToIssue} />
-          </div>
+          <div id="pdf-findings"><FindingsBoard highlightedId={highlightedId} /></div>
+          <FullAuditProgress domain={domain} />
+          <div id="pdf-roadmap"><ActionRoadmap onScrollToIssue={scrollToIssue} /></div>
+          <SaveDomainTracker domain={domain} />
+          <EmailCaptureBanner domain={domain} />
+          <ShareReportBar domain={domain} />
         </div>
-
-        <MobileDrawer onScrollToIssue={scrollToIssue} />
-      </main>
+      </div>
 
       <StickyUpgradeBar />
-    </div>
-  );
-}
-
-function MobileDrawer({ onScrollToIssue }: { onScrollToIssue: (id: string) => void }) {
-  return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 lg:hidden">
-      <details className="group">
-        <summary className="flex cursor-pointer items-center justify-center gap-2 rounded-t-2xl bg-[var(--bg-elevated)] px-4 py-3 shadow-[0_-4px_20px_rgba(0,0,0,0.3)]">
-          <div className="h-1 w-8 rounded-full bg-white/20" />
-          <span className="text-sm font-medium text-[var(--text-secondary)]">View Progress</span>
-        </summary>
-        <div className="max-h-[70vh] overflow-y-auto bg-[var(--bg-elevated)] px-4 pb-6">
-          <AuditSidebar onScrollToIssue={onScrollToIssue} />
-        </div>
-      </details>
     </div>
   );
 }
@@ -448,7 +346,7 @@ function EmailCaptureBanner({ domain }: { domain: string }) {
     return (
       <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-6 text-center">
         <p className="font-['DM_Sans'] text-sm text-emerald-400">
-          ✓ Report sent! Check your inbox for the full audit of <strong>{domain}</strong>.
+          ✓ Report link sent. Check your inbox for the audit of <strong>{domain}</strong>.
         </p>
       </div>
     );
@@ -462,7 +360,7 @@ function EmailCaptureBanner({ domain }: { domain: string }) {
             📧 Get this report in your inbox
           </p>
           <p className="font-['DM_Sans'] text-sm text-gray-400">
-            We&apos;ll email you a copy of this audit so you can reference it later.
+            We&apos;ll email a link to this live report.
           </p>
         </div>
         <form onSubmit={handleSubmit} className="flex gap-2">
@@ -493,27 +391,43 @@ function EmailCaptureBanner({ domain }: { domain: string }) {
 }
 
 function ShareReportBar({ domain }: { domain: string }) {
-  const [copied, setCopied] = useState(false);
+  const [shareStatus, setShareStatus] = useState<"idle" | "copied" | "manual">("idle");
 
-  const handleCopy = () => {
-    const url = `${window.location.origin}/report/${domain}`;
-    navigator.clipboard.writeText(url).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    });
+  const reportPath = `/report/${encodeURIComponent(domain)}`;
+  const url = typeof window === "undefined" ? reportPath : new URL(reportPath, window.location.origin).href;
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setShareStatus("copied");
+    } catch {
+      setShareStatus("manual");
+    }
   };
 
   return (
-    <div className="flex items-center justify-between rounded-2xl border border-white/6 bg-[#13161f] px-6 py-4">
-      <p className="font-['DM_Sans'] text-sm text-gray-400">
-        🔗 Share this report with your team or client
+    <div className="rounded-2xl border border-white/6 bg-[#13161f] px-6 py-4">
+      <label htmlFor="share-report-url" className="text-sm text-gray-300">Share the live report</label>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <input
+          id="share-report-url"
+          readOnly
+          value={url}
+          onFocus={(event) => event.currentTarget.select()}
+          className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm text-white"
+        />
+        <button
+          type="button"
+          onClick={() => void handleCopy()}
+          className="rounded-lg border border-white/10 px-4 py-2 text-sm font-semibold text-white hover:bg-white/5"
+        >
+          Copy link
+        </button>
+      </div>
+      <p role="status" className="mt-2 text-xs text-gray-300">
+        {shareStatus === "copied" && "Link copied."}
+        {shareStatus === "manual" && "Select and copy the URL above."}
       </p>
-      <button
-        onClick={handleCopy}
-        className="rounded-lg border border-white/10 px-4 py-2 font-['DM_Sans'] text-sm font-semibold text-white transition-all hover:bg-white/5"
-      >
-        {copied ? "✓ Copied!" : "Copy link"}
-      </button>
     </div>
   );
 }

@@ -9,6 +9,7 @@ interface PdfCoverPageProps {
     score: number;
     agencyName?: string;
     agencyLogoUrl?: string;
+    scannedAt?: string;
 }
 
 export function PdfCoverPage({
@@ -16,8 +17,9 @@ export function PdfCoverPage({
     score,
     agencyName,
     agencyLogoUrl,
+    scannedAt,
 }: PdfCoverPageProps) {
-    const date = new Date().toLocaleDateString("en-US", {
+    const date = new Date(scannedAt ?? Date.now()).toLocaleDateString("en-US", {
         month: "long",
         year: "numeric",
         day: "numeric",
@@ -104,11 +106,12 @@ export function PdfCoverPage({
                         {score}
                     </span>
                     <span style={{ fontSize: "24px", color: "#6b7280" }}>/100</span>
-                    <span style={{ fontSize: "14px", color: "#9ca3af" }}>SEO Score</span>
+                    <span style={{ fontSize: "14px", color: "#9ca3af" }}>{scannedAt ? "Homepage checklist score" : "SEO Score"}</span>
                 </div>
                 <div style={{ fontSize: "24px", fontWeight: 300, color: "#9ca3af", lineHeight: 1.5 }}>
-                    A comprehensive technical SEO analysis covering performance, crawlability,
-                    on-page factors, and actionable improvements.
+                    {scannedAt
+                        ? "Homepage HTML findings, sampled link responses, and mobile lab measurements when available."
+                        : "Technical SEO findings and suggested fixes."}
                 </div>
             </div>
 
