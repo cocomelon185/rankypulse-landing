@@ -346,7 +346,7 @@ function EmailCaptureBanner({ domain }: { domain: string }) {
     return (
       <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-6 text-center">
         <p className="font-['DM_Sans'] text-sm text-emerald-400">
-          ✓ Report sent! Check your inbox for the full audit of <strong>{domain}</strong>.
+          ✓ Report link sent. Check your inbox for the audit of <strong>{domain}</strong>.
         </p>
       </div>
     );
@@ -360,7 +360,7 @@ function EmailCaptureBanner({ domain }: { domain: string }) {
             📧 Get this report in your inbox
           </p>
           <p className="font-['DM_Sans'] text-sm text-gray-400">
-            We&apos;ll email you a copy of this audit so you can reference it later.
+            We&apos;ll email a link to this live report.
           </p>
         </div>
         <form onSubmit={handleSubmit} className="flex gap-2">
@@ -391,27 +391,43 @@ function EmailCaptureBanner({ domain }: { domain: string }) {
 }
 
 function ShareReportBar({ domain }: { domain: string }) {
-  const [copied, setCopied] = useState(false);
+  const [shareStatus, setShareStatus] = useState<"idle" | "copied" | "manual">("idle");
 
-  const handleCopy = () => {
-    const url = `${window.location.origin}/report/${domain}`;
-    navigator.clipboard.writeText(url).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    });
+  const reportPath = `/report/${encodeURIComponent(domain)}`;
+  const url = typeof window === "undefined" ? reportPath : new URL(reportPath, window.location.origin).href;
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setShareStatus("copied");
+    } catch {
+      setShareStatus("manual");
+    }
   };
 
   return (
-    <div className="flex items-center justify-between rounded-2xl border border-white/6 bg-[#13161f] px-6 py-4">
-      <p className="font-['DM_Sans'] text-sm text-gray-400">
-        🔗 Share this report with your team or client
+    <div className="rounded-2xl border border-white/6 bg-[#13161f] px-6 py-4">
+      <label htmlFor="share-report-url" className="text-sm text-gray-300">Share the live report</label>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <input
+          id="share-report-url"
+          readOnly
+          value={url}
+          onFocus={(event) => event.currentTarget.select()}
+          className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm text-white"
+        />
+        <button
+          type="button"
+          onClick={() => void handleCopy()}
+          className="rounded-lg border border-white/10 px-4 py-2 text-sm font-semibold text-white hover:bg-white/5"
+        >
+          Copy link
+        </button>
+      </div>
+      <p role="status" className="mt-2 text-xs text-gray-300">
+        {shareStatus === "copied" && "Link copied."}
+        {shareStatus === "manual" && "Select and copy the URL above."}
       </p>
-      <button
-        onClick={handleCopy}
-        className="rounded-lg border border-white/10 px-4 py-2 font-['DM_Sans'] text-sm font-semibold text-white transition-all hover:bg-white/5"
-      >
-        {copied ? "✓ Copied!" : "Copy link"}
-      </button>
     </div>
   );
 }
