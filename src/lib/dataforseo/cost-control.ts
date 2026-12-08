@@ -1,3 +1,4 @@
+import { effectivePlan } from "@/lib/paid-link";
 import { supabaseAdmin } from "../supabase";
 
 export type KeywordPlan = "free" | "starter" | "pro";
@@ -49,10 +50,10 @@ export function getKeywordPlanLimits(plan: string | null | undefined): KeywordPl
 export async function getUserPlan(userId: string): Promise<KeywordPlan> {
   const { data } = await supabaseAdmin
     .from("users")
-    .select("plan")
+    .select("plan, plan_expires_at")
     .eq("id", userId)
     .maybeSingle();
-  return normalizePlan((data as { plan?: string } | null)?.plan);
+  return normalizePlan(effectivePlan(data?.plan, data?.plan_expires_at));
 }
 
 export async function getKeywordSearchesUsedToday(userId: string): Promise<number> {

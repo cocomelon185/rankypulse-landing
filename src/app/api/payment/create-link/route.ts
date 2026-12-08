@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { supabaseAdmin } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +31,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { planSlug, currency, billing } = await req.json();
+  const { planSlug, currency, billing } = (await req.json().catch(() => null)) ?? {};
+  if (!["starter", "pro"].includes(planSlug) || !["USD", "INR"].includes(currency) || !["monthly", "annual"].includes(billing)) {
+    return NextResponse.json({ error: "Invalid plan configuration" }, { status: 400 });
+  }
   const key = `${planSlug}_${(currency as string).toLowerCase()}_${billing}`;
   const config = PLAN_CONFIG[key];
 
@@ -48,25 +52,28 @@ export async function POST(req: NextRequest) {
 
   const credentials = Buffer.from(`${razorpayKeyId}:${razorpayKeySecret}`).toString("base64");
 
-  const callbackUrl = `${process.env.NEXT_PUBLIC_APP_URL}/payment/success?plan=${planSlug}`;
+  const reference = crypto.randomUUID();
+  const { error: checkoutError } = await supabaseAdmin.from("billing_checkouts").insert({
+    id: reference,
+    user_id: session.user.id,
+    plan: planSlug,
+    amount: config.amount,
+    currency: config.currency,
+    access_days: billing === "annual" ? 366 : 31,
+  });
+  if (checkoutError) return NextResponse.json({ error: "Checkout unavailable" }, { status: 503 });
+
+  const callbackUrl = new URL("/payment/success", process.env.NEXT_PUBLIC_APP_URL || "https://rankypulse.com");
+  callbackUrl.searchParams.set("reference", reference);
 
   const body = {
     amount: config.amount,
     currency: config.currency,
     description: config.description,
-    callback_url: callbackUrl,
+    reference_id: reference,
+    accept_partial: false,
+    callback_url: callbackUrl.href,
     callback_method: "get",
-    notes: {
-      user_id: session.user.id,
-      user_email: session.user.email ?? "",
-      plan: planSlug,
-      billing,
-    },
-    notify: {
-      sms: false,
-      email: true,
-    },
-    reminder_enable: false,
   };
 
   const response = await fetch("https://api.razorpay.com/v1/payment_links", {
@@ -76,14 +83,20 @@ export async function POST(req: NextRequest) {
       "Content-Type": "application/json",
     },
     body: JSON.stringify(body),
-  });
+    signal: AbortSignal.timeout(12_000),
+  }).catch(() => null);
 
-  if (!response.ok) {
-    const err = await response.json().catch(() => ({}));
-    console.error("[Payment Create Link] Razorpay error:", err);
+  if (!response?.ok) {
     return NextResponse.json({ error: "Failed to create payment link" }, { status: 502 });
   }
 
   const data = await response.json();
+  if (typeof data.id !== "string" || !/^plink_[a-z\d]+$/i.test(data.id) ||
+      typeof data.short_url !== "string" || !data.short_url.startsWith("https://")) {
+    return NextResponse.json({ error: "Razorpay did not return a payment link" }, { status: 502 });
+  }
+  const { error: linkError } = await supabaseAdmin.from("billing_checkouts")
+    .update({ provider_link_id: data.id }).eq("id", reference);
+  if (linkError) return NextResponse.json({ error: "Could not save the payment link" }, { status: 503 });
   return NextResponse.json({ url: data.short_url });
 }

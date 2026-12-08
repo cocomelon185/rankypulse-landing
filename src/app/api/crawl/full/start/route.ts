@@ -1,3 +1,4 @@
+import { effectivePlan } from "@/lib/paid-link";
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -29,11 +30,11 @@ export async function POST(req: NextRequest) {
         // Read the user's plan from the database (server-authoritative — never trust client)
         const { data: userData, error: planError } = await supabaseAdmin
             .from("users")
-            .select("plan")
+            .select("plan, plan_expires_at")
             .eq("id", session.user.id)
             .single();
         if (planError || !userData) throw new Error("Could not load the account plan");
-        const userPlan = (userData?.plan as string) ?? "free";
+        const userPlan = effectivePlan(userData.plan, userData.plan_expires_at);
         const isAdmin = session.user.role === "admin";
 
         // Set page limit based on server-verified plan (admin gets unlimited)
