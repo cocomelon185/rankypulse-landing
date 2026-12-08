@@ -5,10 +5,10 @@ import { validateAuditData } from "./audit-validator";
 // ── computeSeoScore (density-based) ──────────────────────────────────────────
 
 describe("computeSeoScore", () => {
-  it("zero density → score 95 (clean site guardrail)", () => {
+  it("zero density → score 100", () => {
     expect(
       computeSeoScore({ critical: 0, warning: 0, notice: 0 })
-    ).toBe(95);
+    ).toBe(100);
   });
 
   it("pure warning density 0.5 → score 98 (100 - 0.5×4 = 98)", () => {
@@ -35,39 +35,38 @@ describe("computeSeoScore", () => {
     ).toBe(74);
   });
 
-  it("very high density → score floors at 0, never negative", () => {
+  it("very high density → score floors at 20", () => {
     expect(
       computeSeoScore({ critical: 15, warning: 5, notice: 0 })
-    ).toBe(0);
+    ).toBe(20);
   });
 
-  it("score never exceeds 95", () => {
+  it("score never exceeds 100", () => {
     const s = computeSeoScore({ critical: 0, warning: 0, notice: 0 });
-    expect(s).toBe(95);
-    expect(s).not.toBe(100);
+    expect(s).toBe(100);
   });
 
   // ── Showstopper tests (applied after density calculation) ────────────────────
 
-  it("noHttps showstopper: -25 flat deduction on top of density score", () => {
+  it("noHttps showstopper: 20% reduction on top of density score", () => {
     // Density: critical 1.0 → score = 100 − 10 = 90
-    // After noHttps (−25) → 90 − 25 = 65
+    // After noHttps → 90 × 0.8 = 72
     expect(
       computeSeoScore({ critical: 1.0, warning: 0, notice: 0, showstoppers: { noHttps: true } })
-    ).toBe(65);
+    ).toBe(72);
   });
 
-  it("notMobileFriendly showstopper: -30 flat deduction on top of density score", () => {
+  it("notMobileFriendly showstopper: 30% reduction on top of density score", () => {
     // Density: warning 2.0 → score = 100 − 8 = 92
-    // After notMobileFriendly (−30) → 92 − 30 = 62
+    // After notMobileFriendly → 92 × 0.7 = 64.4, rounded to 64
     expect(
       computeSeoScore({ critical: 0, warning: 2.0, notice: 0, showstoppers: { notMobileFriendly: true } })
-    ).toBe(62);
+    ).toBe(64);
   });
 
-  it("both showstoppers: -55 total deduction, floors at 0", () => {
+  it("both showstoppers compound before rounding", () => {
     // Density: critical 1.5 → score = 100 − 15 = 85
-    // After both (−55) → 85 − 55 = 30
+    // After both → 85 × 0.8 × 0.7 = 47.6, rounded to 48
     expect(
       computeSeoScore({
         critical: 1.5,
@@ -75,20 +74,20 @@ describe("computeSeoScore", () => {
         notice: 0,
         showstoppers: { noHttps: true, notMobileFriendly: true },
       })
-    ).toBe(30);
+    ).toBe(48);
   });
 
-  it("showstoppers combined floor at 0, never negative", () => {
-    // Density: critical 5.0 → score = 100 − 50 = 50
-    // After both (−55) → 50 − 55 = −5 → floor to 0
+  it("combined penalties retain the score floor", () => {
+    // Density: critical 9.0 → score = 100 − 90 = 10
+    // After both → 10 × 0.8 × 0.7 = 5.6 → floor to 20
     expect(
       computeSeoScore({
-        critical: 5.0,
+        critical: 9.0,
         warning: 0,
         notice: 0,
         showstoppers: { noHttps: true, notMobileFriendly: true },
       })
-    ).toBe(0);
+    ).toBe(20);
   });
 
   it("no showstoppers passed → uses only density calculation", () => {

@@ -237,6 +237,7 @@ function auditPageCompact(
 }
 
 export async function GET(req: NextRequest) {
+    let lease: { jobId: string; heartbeat: string } | undefined;
     try {
         const session = await getServerSession(authOptions);
         if (!session?.user?.id) {
@@ -262,7 +263,10 @@ export async function GET(req: NextRequest) {
             return NextResponse.json({ error: "Job not found" }, { status: 404 });
         }
 
-        if (job.status === "completed" || job.status === "failed") {
+        if (job.status === "failed") {
+            return NextResponse.json({ error: "This crawl failed. Start a new crawl to try again." }, { status: 409 });
+        }
+        if (job.status === "completed") {
             return NextResponse.json({
                 done: true,
                 message: "Job already finished",
@@ -271,9 +275,19 @@ export async function GET(req: NextRequest) {
             });
         }
 
-        if (job.pages_crawled >= job.pages_limit) {
+        if (job.current_url && Date.now() - Date.parse(job.last_heartbeat_at ?? "") < 120_000) {
+            return NextResponse.json({ busy: true, done: false });
+        }
+
+        const { count: doneCount, error: countError } = await supabaseAdmin
+            .from("crawl_queue").select("id", { count: "exact", head: true })
+            .eq("job_id", jobId).eq("status", "done");
+        if (countError) throw countError;
+        const donePages = Math.max(job.pages_crawled, doneCount ?? 0);
+
+        if (donePages >= job.pages_limit) {
             await supabaseAdmin.from("crawl_jobs")
-                .update({ status: "completed", current_url: null, last_error: null })
+                .update({ status: "completed", current_url: null, pages_crawled: donePages })
                 .eq("id", jobId);
             try {
                 await supabaseAdmin.from("activity_events").upsert(
@@ -286,21 +300,33 @@ export async function GET(req: NextRequest) {
                     { onConflict: "user_id,type,domain", ignoreDuplicates: true }
                 );
             } catch { /* non-critical */ }
-            return NextResponse.json({ done: true, message: "Reached page limit", progress: 100, crawled: job.pages_crawled });
+            return NextResponse.json({ done: true, message: "Reached page limit", progress: 100, crawled: donePages });
         }
 
-        // 2. Fetch the next 2 pending URLs (batch processing for 2× speed)
-        const { data: queueItems } = await supabaseAdmin
+        // Select one queued URL, including any interrupted legacy processing row.
+        const { data: queueItems, error: queueError } = await supabaseAdmin
             .from("crawl_queue")
             .select("*")
             .eq("job_id", jobId)
-            .eq("status", "pending")
+            .in("status", ["pending", "processing"])
             .order("id", { ascending: true })
-            .limit(2);
+            .limit(1);
+        if (queueError) throw queueError;
 
         if (!queueItems || queueItems.length === 0) {
+            const { count: analyzed, error: analyzedError } = await supabaseAdmin
+                .from("audit_pages").select("url", { count: "exact", head: true })
+                .eq("job_id", jobId).neq("url", "__site_level__");
+            if (analyzedError) throw analyzedError;
+            if (!analyzed) {
+                const message = "No pages could be analyzed. Check the site and start a new crawl.";
+                const { error } = await supabaseAdmin.from("crawl_jobs")
+                    .update({ status: "failed", current_url: null, last_error: message }).eq("id", jobId);
+                if (error) throw error;
+                return NextResponse.json({ error: message }, { status: 422 });
+            }
             await supabaseAdmin.from("crawl_jobs")
-                .update({ status: "completed", current_url: null, last_error: null })
+                .update({ status: "completed", current_url: null, pages_crawled: donePages })
                 .eq("id", jobId);
             try {
                 await supabaseAdmin.from("activity_events").upsert(
@@ -313,26 +339,41 @@ export async function GET(req: NextRequest) {
                     { onConflict: "user_id,type,domain", ignoreDuplicates: true }
                 );
             } catch { /* non-critical */ }
-            return NextResponse.json({ done: true, message: "Crawl complete", progress: 100, crawled: job.pages_crawled });
+            return NextResponse.json({ done: true, message: "Crawl complete", progress: 100, crawled: donePages });
         }
 
         const queueItem = queueItems[0];
         const targetUrl = queueItem.url;
         const cleanDomain = job.domain;
 
-        // Update visibility: mark what we're fetching right now
-        await supabaseAdmin.from("crawl_jobs").update({
-            status: "crawling",
-            current_url: targetUrl,
-            last_heartbeat_at: new Date().toISOString(),
-            last_error: null,
-        }).eq("id", jobId);
+        // Claim one job step. Competing or repeated polls must not advance it twice.
+        const heartbeat = new Date().toISOString();
+        let claim = supabaseAdmin.from("crawl_jobs").update({
+            status: "crawling", current_url: targetUrl, last_heartbeat_at: heartbeat,
+        }).eq("id", jobId).eq("status", job.status);
+        claim = job.last_heartbeat_at
+            ? claim.eq("last_heartbeat_at", job.last_heartbeat_at)
+            : claim.is("last_heartbeat_at", null);
+        if (!job.current_url) claim = claim.is("current_url", null);
+        const { data: claimed, error: claimError } = await claim.select("id").maybeSingle();
+        if (claimError) throw claimError;
+        if (!claimed) return NextResponse.json({ busy: true, done: false });
+        lease = { jobId, heartbeat };
 
-        // Mark queue item as processing
-        await supabaseAdmin.from("crawl_queue").update({ status: "processing" }).eq("id", queueItem.id);
+        const finishPage = async (warning: string | null) => {
+            const { error: queueError } = await supabaseAdmin.from("crawl_queue")
+                .update({ status: "done" }).eq("id", queueItem.id);
+            if (queueError) throw queueError;
+            const { error: progressError } = await supabaseAdmin.from("crawl_jobs").update({
+                pages_crawled: donePages + 1,
+                ...(warning ? { last_error: warning } : {}),
+            }).eq("id", jobId).eq("last_heartbeat_at", heartbeat);
+            if (progressError) throw progressError;
+            return donePages + 1;
+        };
 
         // 3. Fetch HTML (and PSI only on root page)
-        const isRoot = targetUrl === `https://${cleanDomain}` || targetUrl === `https://www.${cleanDomain}`;
+        const isRoot = new URL(targetUrl).pathname === "/" && !new URL(targetUrl).search;
 
         let html = "";
         let psi: Record<string, unknown> | null = null;
@@ -386,7 +427,7 @@ export async function GET(req: NextRequest) {
         if (!html && !psi && !fetchError && httpStatus >= 400) {
             const issueId = httpStatus === 404 ? "page_not_found" : "page_error";
             const pageIssues: CompactIssue[] = [{ id: issueId, sev: "HIGH", msg: `Page returns HTTP ${httpStatus}` }];
-            await supabaseAdmin.from("audit_pages").upsert({
+            const { error: saveError } = await supabaseAdmin.from("audit_pages").upsert({
                 job_id: jobId,
                 url: targetUrl,
                 score: 10,
@@ -394,13 +435,8 @@ export async function GET(req: NextRequest) {
                 psi_data: null,
                 metadata: { title: "", is_root: isRoot, psi_available: false },
             }, { onConflict: "job_id,url", ignoreDuplicates: false });
-            await supabaseAdmin.from("crawl_queue").update({ status: "done" }).eq("id", queueItem.id);
-            const newCrawled = job.pages_crawled + 1;
-            await supabaseAdmin.from("crawl_jobs").update({
-                pages_crawled: newCrawled,
-                last_heartbeat_at: new Date().toISOString(),
-                current_url: null,
-            }).eq("id", jobId);
+            if (saveError) throw saveError;
+            const newCrawled = await finishPage(null);
             return NextResponse.json({
                 done: false,
                 progress: Math.min(99, Math.round((newCrawled / job.pages_limit) * 100)),
@@ -414,18 +450,12 @@ export async function GET(req: NextRequest) {
 
         if (fetchError || (!html && !psi)) {
             const errMsg = fetchError ?? `Could not reach ${targetUrl}`;
-            // Still count as crawled (avoid getting stuck), but log error
-            await supabaseAdmin.from("crawl_jobs").update({
-                last_error: errMsg,
-                last_heartbeat_at: new Date().toISOString(),
-                pages_crawled: job.pages_crawled + 1,
-            }).eq("id", jobId);
-            await supabaseAdmin.from("crawl_queue").update({ status: "done" }).eq("id", queueItem.id);
-            console.warn(`[Crawl] Skipping ${targetUrl}: ${errMsg}`);
+            // Count the attempt, but keep it out of the scored audit pages.
+            const attempted = await finishPage(errMsg);
             return NextResponse.json({
                 done: false,
-                progress: Math.min(99, Math.round(((job.pages_crawled + 1) / job.pages_limit) * 100)),
-                crawled: job.pages_crawled + 1,
+                progress: Math.min(99, Math.round((attempted / job.pages_limit) * 100)),
+                crawled: attempted,
                 url: targetUrl,
                 score: 0,
                 issuesFound: 0,
@@ -482,7 +512,7 @@ export async function GET(req: NextRequest) {
             "";
 
         // 6. Save to audit_pages (upsert in case URL is revisited)
-        await supabaseAdmin.from("audit_pages").upsert({
+        const { error: saveError } = await supabaseAdmin.from("audit_pages").upsert({
             job_id: jobId,
             url: targetUrl,
             score,
@@ -500,6 +530,8 @@ export async function GET(req: NextRequest) {
                 ...extraMeta,
             },
         }, { onConflict: "job_id,url", ignoreDuplicates: false });
+
+        if (saveError) throw saveError;
 
         // 7. Add new links to queue (upsert to skip duplicates)
         // Skip auth-required paths (/app/*, /api/*) — the crawler can't authenticate,
@@ -519,21 +551,15 @@ export async function GET(req: NextRequest) {
                     url: l,
                     status: "pending",
                 }));
-                await supabaseAdmin.from("crawl_queue").upsert(linksToInsert, {
+                const { error: discoveryError } = await supabaseAdmin.from("crawl_queue").upsert(linksToInsert, {
                     onConflict: "job_id,url",
                     ignoreDuplicates: true,
                 });
+                if (discoveryError) throw discoveryError;
             }
         }
 
-        // 8. Mark done, increment counter
-        await supabaseAdmin.from("crawl_queue").update({ status: "done" }).eq("id", queueItem.id);
-        const newCrawled = job.pages_crawled + 1;
-        await supabaseAdmin.from("crawl_jobs").update({
-            pages_crawled: newCrawled,
-            last_heartbeat_at: new Date().toISOString(),
-            current_url: null,
-        }).eq("id", jobId);
+        const newCrawled = await finishPage(null);
 
         // 9. Progress
         const { count: pendingCount } = await supabaseAdmin
@@ -560,5 +586,10 @@ export async function GET(req: NextRequest) {
     } catch (error) {
         console.error("[Crawl Next] Unexpected error:", error);
         return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+    } finally {
+        if (lease) {
+            await supabaseAdmin.from("crawl_jobs").update({ current_url: null })
+                .eq("id", lease.jobId).eq("last_heartbeat_at", lease.heartbeat);
+        }
     }
 }

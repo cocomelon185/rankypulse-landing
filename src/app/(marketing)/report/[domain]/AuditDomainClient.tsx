@@ -19,7 +19,6 @@ import { incrementAuditsUsed } from "@/lib/billing-store";
 import { setActiveAudit } from "@/lib/audit-context";
 import { ExportPdfButton } from "@/components/audit/ExportPdfButton";
 import type { AuditData, HomepageAuditEvidence } from "@/lib/audit-data";
-import { PdfCoverPage } from "@/components/audit/PdfCoverPage";
 
 type ErrorKind = "unreachable" | "rate_limited" | "timeout" | "failed";
 
@@ -211,13 +210,22 @@ export function AuditDomainClient({ domain: rawDomain }: { domain: string }) {
   return (
     <div className="audit-dark min-h-screen">
       {/* Hidden PDF cover page — off-screen capture target */}
-      {auditData.evidence.htmlComplete && <PdfCoverPage domain={domain} score={auditData.score} scannedAt={auditData.lastScanned} />}
 
       <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
         <div className="space-y-6">
           {/* Export button row */}
           <div className="flex justify-end">
-            {auditData.evidence.htmlComplete && <ExportPdfButton domain={domain} />}
+            {auditData.evidence.htmlComplete && <ExportPdfButton audit={{
+              domain, title: "Homepage audit", score: auditData.score, scannedAt: auditData.lastScanned,
+              scope: "Homepage HTML and a sample of internal links.",
+              evidence: [
+                `Fetched URL: ${auditData.evidence.pageUrl}`,
+                `Title: ${auditData.evidence.title || "Missing"}`,
+                `Canonical: ${auditData.evidence.canonical || "None declared"}`,
+                ...auditData.evidence.links.map(({ url, status }) => `${url}: ${status ?? "Unavailable"}`),
+              ],
+              findings: auditData.issues.map((issue) => ({ title: issue.title, detail: issue.description })),
+            }} />}
           </div>
           <div id="pdf-hero">
             <ScanEvidence

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { X, Upload, Palette, ImageIcon } from "lucide-react";
 import { useAuditStore } from "@/lib/use-audit";
 
@@ -15,20 +15,28 @@ export function ReportBrandingModal({ onClose }: ReportBrandingModalProps) {
 
   const [localLogo, setLocalLogo] = useState<string | null>(brandingConfig.logoUrl);
   const [localColor, setLocalColor] = useState(brandingConfig.primaryColor);
+  const [agencyName, setAgencyName] = useState(brandingConfig.agencyName ?? "");
+  const [logoError, setLogoError] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (!["image/png", "image/jpeg"].includes(file.type) || file.size > 2_000_000) {
+      setLogoError("Choose a PNG or JPEG logo under 2 MB.");
+      return;
+    }
+    setLogoError("");
     const reader = new FileReader();
     reader.onload = (ev) => {
       setLocalLogo(ev.target?.result as string);
     };
+    reader.onerror = () => setLogoError("Could not read the logo.");
     reader.readAsDataURL(file);
   };
 
   const handleSave = () => {
-    setBrandingConfig({ logoUrl: localLogo, primaryColor: localColor });
+    setBrandingConfig({ agencyName: agencyName.trim(), logoUrl: localLogo, primaryColor: localColor });
     onClose();
   };
 
@@ -58,6 +66,12 @@ export function ReportBrandingModal({ onClose }: ReportBrandingModalProps) {
         </p>
 
         <div className="mt-6 space-y-5">
+          <label className="block text-sm text-gray-200">
+            Agency name
+            <input className="mt-1 block w-full rounded border border-white/20 bg-transparent p-2"
+              value={agencyName} maxLength={80} onChange={(event) => setAgencyName(event.target.value)} />
+          </label>
+          {logoError && <p role="alert" className="text-sm text-red-300">{logoError}</p>}
           {/* Logo upload */}
           <div>
             <label className="mb-2 block text-xs font-semibold uppercase tracking-widest text-[var(--text-muted)]">
@@ -76,7 +90,7 @@ export function ReportBrandingModal({ onClose }: ReportBrandingModalProps) {
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept="image/*"
+                  accept="image/png,image/jpeg"
                   onChange={handleLogoUpload}
                   className="hidden"
                 />

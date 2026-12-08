@@ -1,90 +1,67 @@
-import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 
-/**
- * Captures specific DOM elements by ID and stitches them into a multi-page PDF.
- * Ideal for preserving exact React dashboard styling without needing a backend server renderer.
- */
-export async function generatePdfFromElements(
-    elements: { id: string; name: string }[],
-    filename: string,
-    onProgress?: (msg: string) => void
+export interface PdfAudit {
+  domain: string;
+  title: string;
+  scope: string;
+  score: number;
+  scannedAt: string | null;
+  evidence?: string[];
+  findings: { title: string; detail: string }[];
+}
+
+export function createAuditPdf(
+  audit: PdfAudit,
+  branding: { agencyName?: string; logoUrl?: string | null; primaryColor: string }
 ) {
-    try {
-        const pdf = new jsPDF({
-            orientation: "portrait",
-            unit: "mm",
-            format: "a4",
-        });
+  const pdf = new jsPDF();
+  const width = 174;
+  const accent = /^#[0-9a-f]{6}$/i.test(branding.primaryColor) ? branding.primaryColor : "#4338ca";
+  const brand = branding.agencyName?.trim() || "RankyPulse";
+  let y = 20;
 
-        const pdfWidth = pdf.internal.pageSize.getWidth();
-        // A4 height is ~297mm
-        const pdfHeight = pdf.internal.pageSize.getHeight();
-
-        let isFirstPage = true;
-
-        for (let i = 0; i < elements.length; i++) {
-            const { id, name } = elements[i];
-            const el = document.getElementById(id);
-
-            if (!el) {
-                console.warn(`Element with ID ${id} not found, skipping in PDF.`);
-                continue;
-            }
-
-            onProgress?.(`Rendering ${name}...`);
-
-            // We wait just a moment for the DOM to settle (animations etc)
-            await new Promise((resolve) => setTimeout(resolve, 100));
-
-            const canvas = await html2canvas(el, {
-                scale: 2, // Higher density for crisp text
-                useCORS: true,
-                logging: false,
-                backgroundColor: "#0d0f12", // match our dark theme background
-            });
-
-            const imgData = canvas.toDataURL("image/jpeg", 0.95);
-
-            // Calculate aspect ratio
-            const imgWidth = pdfWidth;
-            const originalCanvasHeight = canvas.height;
-            const originalCanvasWidth = canvas.width;
-            const ratio = imgWidth / originalCanvasWidth;
-            let targetHeight = originalCanvasHeight * ratio;
-
-            if (!isFirstPage) {
-                pdf.addPage();
-            }
-
-            // If the section is taller than an A4 page, we need to split it
-            if (targetHeight > pdfHeight) {
-                let heightLeft = targetHeight;
-                let position = 0;
-
-                // First slice
-                pdf.addImage(imgData, "JPEG", 0, position, imgWidth, targetHeight);
-                heightLeft -= pdfHeight;
-
-                // Subsequent slices
-                while (heightLeft > 0) {
-                    position = heightLeft - targetHeight; // shift the image up
-                    pdf.addPage();
-                    pdf.addImage(imgData, "JPEG", 0, position, imgWidth, targetHeight);
-                    heightLeft -= pdfHeight;
-                }
-            } else {
-                // Fits on one page
-                pdf.addImage(imgData, "JPEG", 0, 0, imgWidth, targetHeight);
-            }
-
-            isFirstPage = false;
-        }
-
-        onProgress?.("Saving PDF...");
-        pdf.save(filename);
-    } catch (error) {
-        console.error("PDF Generation failed:", error);
-        throw new Error("Failed to generate PDF report.");
+  function write(text: string, size: number, heading = false) {
+    pdf.setFont("helvetica", heading ? "bold" : "normal");
+    pdf.setFontSize(size);
+    pdf.setTextColor(heading ? accent : "#20293a");
+    const lines: string[] = pdf.splitTextToSize(text, width);
+    for (const line of lines) {
+      if (y > 274) {
+        pdf.addPage();
+        y = 20;
+        pdf.setFont("helvetica", heading ? "bold" : "normal");
+        pdf.setFontSize(size);
+        pdf.setTextColor(heading ? accent : "#20293a");
+      }
+      pdf.text(line, 18, y);
+      y += size * 0.48;
     }
+    y += 3;
+  }
+
+  if (branding.logoUrl) {
+    const { width: imageWidth, height: imageHeight } = pdf.getImageProperties(branding.logoUrl);
+    const scale = Math.min(42 / imageWidth, 18 / imageHeight);
+    pdf.addImage(branding.logoUrl, "", 18, y - 4, imageWidth * scale, imageHeight * scale);
+    y += imageHeight * scale + 3;
+  }
+
+  write(brand, 14, true);
+  write(audit.title, 23, true);
+  write(audit.domain, 14);
+  write(audit.scope, 11);
+  if (audit.scannedAt) write(`Scanned: ${audit.scannedAt}`, 10);
+  write(`Checklist score: ${audit.score}/100`, 13, true);
+  if (audit.evidence?.length) {
+    write("Scan evidence", 14, true);
+    audit.evidence.forEach((entry) => write(entry, 10));
+  }
+  write("Findings", 14, true);
+  if (!audit.findings.length) write("No findings recorded for this scan.", 11);
+  for (const finding of audit.findings) {
+    write(finding.title, 12, true);
+    write(finding.detail, 10);
+  }
+  pdf.setProperties({ title: `${audit.title} - ${audit.domain}`, author: brand });
+  return pdf;
 }

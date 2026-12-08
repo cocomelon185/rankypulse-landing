@@ -2,17 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase";
+import { extractAuditDomain, isValidExtractedDomain } from "@/lib/url-validation";
 import { withTimeout } from "@/lib/homepage-audit";
-
-// Helper to normalize domain
-function normalizeDomain(rawDomain: string): string {
-    return rawDomain
-        .replace(/^https?:\/\//, "")
-        .replace(/^www\./, "")
-        .split("/")[0]
-        .toLowerCase()
-        .trim();
-}
 
 /**
  * POST /api/crawl/full/start
@@ -26,18 +17,22 @@ export async function POST(req: NextRequest) {
         }
 
         const { domain } = await req.json();
-        if (!domain) {
+        if (typeof domain !== "string" || !domain.trim()) {
             return NextResponse.json({ error: "Domain required" }, { status: 400 });
         }
 
-        const cleanDomain = normalizeDomain(domain);
+        const cleanDomain = extractAuditDomain(domain);
+        if (!isValidExtractedDomain(cleanDomain) || !/[a-z]$/.test(cleanDomain)) {
+            return NextResponse.json({ error: "Enter a valid website domain" }, { status: 400 });
+        }
 
         // Read the user's plan from the database (server-authoritative — never trust client)
-        const { data: userData } = await supabaseAdmin
+        const { data: userData, error: planError } = await supabaseAdmin
             .from("users")
             .select("plan")
             .eq("id", session.user.id)
             .single();
+        if (planError || !userData) throw new Error("Could not load the account plan");
         const userPlan = (userData?.plan as string) ?? "free";
         const isAdmin = session.user.role === "admin";
 
@@ -62,11 +57,16 @@ export async function POST(req: NextRequest) {
         }
 
         // 2. Seed the queue with the homepage
-        await supabaseAdmin.from("crawl_queue").insert({
+        const { error: seedError } = await supabaseAdmin.from("crawl_queue").insert({
             job_id: job.id,
             url: `https://${cleanDomain}`,
             status: "pending",
         });
+
+        if (seedError) {
+            await supabaseAdmin.from("crawl_jobs").update({ status: "failed" }).eq("id", job.id);
+            return NextResponse.json({ error: "Could not initialize the crawl queue" }, { status: 503 });
+        }
 
         // 3. Sitemap seeding — parse sitemap.xml and seed discovered URLs (best-effort, 3s timeout)
         let sitemapXml = "";
@@ -86,7 +86,7 @@ export async function POST(req: NextRequest) {
                         try { return new URL(u).hostname.replace(/^www\./, "") === domainRoot; }
                         catch { return false; }
                     })
-                    .filter(u => u !== `https://${cleanDomain}` && u !== `https://www.${cleanDomain}`);
+                    .filter(u => !new RegExp(`^https?://(?:www\\.)?${cleanDomain.replaceAll(".", "\\.")}/?$`).test(u));
 
                 if (locs.length > 0) {
                     const sitemapUrls = locs.slice(0, 50).map(u => ({
@@ -204,10 +204,12 @@ export async function POST(req: NextRequest) {
         } catch { /* site-level checks are best-effort */ }
 
         // Update job status to crawling
-        await supabaseAdmin
+        const { error: startError } = await supabaseAdmin
             .from("crawl_jobs")
             .update({ status: "crawling" })
             .eq("id", job.id);
+
+        if (startError) throw startError;
 
         // Log activity events (best-effort — ignore if activity_events table not yet created)
         try {
