@@ -54,9 +54,11 @@ export async function POST(req: NextRequest) {
     amount: config.amount,
     currency: config.currency,
     description: config.description,
+    reference_id: `RANK-${crypto.randomUUID().replace(/-/g, "")}`,
     callback_url: callbackUrl,
     callback_method: "get",
     notes: {
+      website: "rankypulse.com",
       user_id: session.user.id,
       user_email: session.user.email ?? "",
       plan: planSlug,

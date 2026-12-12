@@ -61,8 +61,8 @@ export async function POST(request: NextRequest) {
       body: JSON.stringify({
         amount,
         currency,
-        receipt: `rp_${plan}_${Date.now()}`,
-        notes: { plan },
+        receipt: `RANK-${crypto.randomUUID().replace(/-/g, "")}`,
+        notes: { plan, website: "rankypulse.com" },
       }),
     });
 
