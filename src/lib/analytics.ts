@@ -193,7 +193,7 @@ export function pageview(url?: string): void {
     const gtag = (window as unknown as { gtag?: (a: string, b: string, c?: Record<string, string>) => void }).gtag;
     if (!gtag) return;
     const pagePath = url ?? (typeof window !== "undefined" ? window.location.pathname + window.location.search : "/");
-    gtag("config", getGaId()!, { page_path: pagePath });
+    gtag("config", getGaId()!, { page_path: pagePath.split(/[?#]/)[0], page_location: window.location.origin + window.location.pathname, page_referrer: "" });
   } catch {
     // Silent fail
   }
