@@ -29,10 +29,10 @@ const PILLARS = [
     personaColor: "bg-cyan-500/10 text-cyan-400 border-cyan-500/20",
     iconBg: "bg-cyan-500/10 border-cyan-500/20",
     icon: <Code2 size={20} className="text-cyan-400" />,
-    title: "Get the Exact Code to Fix It",
+    title: "Review a Suggested Fix",
     description:
-      "Don't just see the problem — get the ready-to-paste code that fixes it. From canonical tags to structured data, all in one click.",
-    highlight: "No Googling. Just copy and paste.",
+      "Use the finding and suggested implementation as a starting point. Review the code against your framework, publish it and rerun the check.",
+    highlight: "Review, apply and verify.",
     highlightColor: "text-cyan-400",
   },
   {

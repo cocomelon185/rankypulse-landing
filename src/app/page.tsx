@@ -4,7 +4,7 @@ import MarketingHome from "@/app/(marketing)/page";
 export const metadata: Metadata = {
   title: { absolute: "RankyPulse — Free SEO Audit & Fix Tool" },
   description:
-    "Get a free SEO audit in 30 seconds. Find every issue hurting your traffic and get step-by-step fix guides. No signup required.",
+    "Run a free homepage SEO check. Review observed metadata, headings and link findings, then use the prioritized guidance to plan your fixes.",
   alternates: { canonical: "https://rankypulse.com" },
 };
 

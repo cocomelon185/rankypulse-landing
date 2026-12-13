@@ -5,25 +5,25 @@ import { motion, useInView } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { Zap, Search, TrendingUp, Clock, Eye, ChevronRight, Sparkles } from "lucide-react";
 import { extractAuditDomain, isValidExtractedDomain } from "@/lib/url-validation";
-import CountUp from "react-countup";
+
 
 const STATS = [
-  { num: 12400, suffix: "+", label: "Sites audited", color: "#6366f1", decimals: 0 },
-  { num: 4.8, suffix: "★", label: "User rating", color: "#f59e0b", decimals: 1 },
-  { num: 3.2, suffix: "min", label: "Avg fix time", color: "#10b981", decimals: 1 },
-  { num: 89, suffix: "%", label: "See gains in 30d", color: "#a5b4fc", decimals: 0 },
+  { value: "Free", label: "Homepage check", color: "#818cf8" },
+  { value: "Evidence", label: "Observed findings", color: "#fbbf24" },
+  { value: "Review", label: "Fix before publishing", color: "#34d399" },
+  { value: "Recheck", label: "Compare after changes", color: "#a5b4fc" },
 ];
 
 const TRUST_PILLS = [
   { icon: Eye, text: "No signup required" },
-  { icon: Clock, text: "5-minute fixes" },
+  { icon: Clock, text: "Prioritized fix guidance" },
   { icon: TrendingUp, text: "Evidence for each check" },
 ];
 
 const DEMO_ISSUES = [
-  { label: "HIGH", color: "yellow", text: "Homepage title is missing", traffic: "+120–600/mo" },
-  { label: "MEDIUM", color: "blue", text: "Meta description missing on homepage", traffic: "+80–400/mo" },
-  { label: "CHECKED", color: "green", text: "Open Graph title present", traffic: "+50–200/mo" },
+  { label: "HIGH", color: "yellow", text: "Homepage title is missing" },
+  { label: "MEDIUM", color: "blue", text: "Meta description missing on homepage" },
+  { label: "CHECKED", color: "green", text: "Open Graph title present" },
 ];
 
 function FloatingScorePreview() {
@@ -289,19 +289,7 @@ export function Hero() {
               className="rounded-xl border border-border dark:border-white/5 bg-card dark:bg-white/2 p-4 text-center transition-all duration-200 hover:border-black/10 dark:hover:border-white/8 hover:bg-black/5 dark:hover:bg-white/4"
             >
               <div className="mb-1 text-2xl font-bold" style={{ color: stat.color }}>
-                {statsInView ? (
-                  <CountUp
-                    start={0}
-                    end={stat.num}
-                    duration={1.5}
-                    delay={0.2 + i * 0.1}
-                    decimals={stat.decimals}
-                    suffix={stat.suffix}
-                    separator=","
-                  />
-                ) : (
-                  "0"
-                )}
+                {stat.value}
               </div>
               <div className="small tracking-wider text-[var(--landing-text-muted)]">{stat.label}</div>
             </div>

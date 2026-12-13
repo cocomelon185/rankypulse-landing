@@ -17,7 +17,7 @@ export function AnalyticsClient() {
     if (!pathname) return;
     const search = searchParams?.toString() ? `?${searchParams.toString()}` : "";
     const hash = typeof window !== "undefined" ? window.location.hash : "";
-    pageview(pathname + search + hash);
+    pageview(pathname);
   }, [pathname, searchParams]);
 
   useEffect(() => {
@@ -25,7 +25,7 @@ export function AnalyticsClient() {
       const path = typeof window !== "undefined"
         ? window.location.pathname + (window.location.search || "") + (window.location.hash || "")
         : "/";
-      pageview(path);
+      pageview(window.location.pathname);
     };
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);

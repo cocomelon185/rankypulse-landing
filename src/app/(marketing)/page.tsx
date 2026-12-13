@@ -21,7 +21,7 @@ const softwareAppSchema = {
   operatingSystem: "Web",
   url: "https://rankypulse.com",
   description:
-    "Free SEO audit tool that scans your website for technical errors, broken links, missing meta tags, Core Web Vitals issues, and more — with a prioritised fix list.",
+    "Free SEO audit tool that scans your website for observed page metadata, headings and link responses, with prioritized guidance. Performance data is included only when available.",
   featureList: [
     "Full site SEO audit",
     "Technical SEO error detection",
@@ -33,20 +33,13 @@ const softwareAppSchema = {
     "@type": "Offer",
     price: "0",
     priceCurrency: "USD",
-    description: "Free plan — up to 50 pages per audit",
+    description: "Free homepage check; full crawl access and page limits depend on the account plan",
   },
   screenshot: {
     "@type": "ImageObject",
     url: "https://rankypulse.com/og-image.png",
     width: 1200,
     height: 630,
-  },
-  aggregateRating: {
-    "@type": "AggregateRating",
-    ratingValue: "4.8",
-    ratingCount: "312",
-    bestRating: "5",
-    worstRating: "1",
   },
   provider: {
     "@type": "Organization",

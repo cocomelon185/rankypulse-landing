@@ -247,7 +247,7 @@ export function FinalCTA() {
             transition={{ delay: 0.5 }}
             className="font-['DM_Mono'] text-xs uppercase tracking-widest text-gray-700"
           >
-            12,400+ sites audited · 4.8★ rating · free forever
+            Free homepage check · Review the findings before choosing a plan
           </motion.p>
         )}
       </div>
