@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import PricingClientPage from "./PricingClientPage";
-import { SEOContentWrapper } from "@/components/landing/SEOContentWrapper";
 
 export async function generateMetadata(): Promise<Metadata> {
-    const title = "RankyPulse Pricing | SEO Intelligence Platform";
+    const title = "RankyPulse Pricing | SEO Reports for Agencies";
     const description =
-        "Choose a plan that fits your workflow — free audits, saved reports, and ongoing score tracking.";
+        "Compare free homepage checks, existing access passes and the upcoming Agency Pro reporting pilot.";
 
     return {
         title: { absolute: title },
@@ -35,7 +34,6 @@ export default function PublicPricingPage() {
     return (
         <>
             <PricingClientPage />
-            <SEOContentWrapper />
         </>
     );
 }
