@@ -221,10 +221,18 @@ export function AuditDomainClient({ domain: rawDomain }: { domain: string }) {
               evidence: [
                 `Fetched URL: ${auditData.evidence.pageUrl}`,
                 `Title: ${auditData.evidence.title || "Missing"}`,
+                `Meta description: ${auditData.evidence.metaDescription || "Missing"}`,
+                `H1 elements: ${auditData.evidence.h1Count}`,
+                `Robots meta: ${auditData.evidence.robots || "None found"}`,
+                `Open Graph title: ${auditData.evidence.hasOpenGraphTitle ? "Present" : "Missing"}`,
+                `JSON-LD: ${auditData.evidence.hasJsonLd ? "Present" : "Missing"}`,
+                `Mobile lab performance: ${auditData.evidence.performanceScore ?? "Unavailable"}`,
+                `Mobile lab LCP (seconds): ${auditData.evidence.labLcpSeconds ?? "Unavailable"}`,
+                `Mobile lab CLS: ${auditData.evidence.labCls ?? "Unavailable"}`,
                 `Canonical: ${auditData.evidence.canonical || "None declared"}`,
                 ...auditData.evidence.links.map(({ url, status }) => `${url}: ${status ?? "Unavailable"}`),
               ],
-              findings: auditData.issues.map((issue) => ({ title: issue.title, detail: issue.description })),
+              findings: auditData.issues.map((issue) => ({ title: issue.title, detail: issue.description, priority: issue.priority, pages: issue.affectedPages, recommendations: issue.howToFix })),
             }} />}
           </div>
           <div id="pdf-hero">

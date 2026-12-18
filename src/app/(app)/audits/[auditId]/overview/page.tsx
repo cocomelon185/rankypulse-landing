@@ -118,6 +118,7 @@ export default function AuditOverviewPage() {
             scannedAt: data.crawledAt,
             findings: data.issues.map((issue) => ({
               title: issue.title,
+              priority: issue.severity,
               detail: `${issue.severity.toUpperCase()} | ${issue.urlsAffected} affected pages. ${issue.description}`,
             })),
           }} />

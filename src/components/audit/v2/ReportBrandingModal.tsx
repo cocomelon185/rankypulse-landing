@@ -16,6 +16,7 @@ export function ReportBrandingModal({ onClose }: ReportBrandingModalProps) {
   const [localLogo, setLocalLogo] = useState<string | null>(brandingConfig.logoUrl);
   const [localColor, setLocalColor] = useState(brandingConfig.primaryColor);
   const [agencyName, setAgencyName] = useState(brandingConfig.agencyName ?? "");
+  const [contact, setContact] = useState(brandingConfig.contact ?? "");
   const [logoError, setLogoError] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -36,7 +37,7 @@ export function ReportBrandingModal({ onClose }: ReportBrandingModalProps) {
   };
 
   const handleSave = () => {
-    setBrandingConfig({ agencyName: agencyName.trim(), logoUrl: localLogo, primaryColor: localColor });
+    setBrandingConfig({ agencyName: agencyName.trim(), contact: contact.trim(), logoUrl: localLogo, primaryColor: localColor });
     onClose();
   };
 
@@ -47,7 +48,7 @@ export function ReportBrandingModal({ onClose }: ReportBrandingModalProps) {
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.96, y: 12 }}
         transition={{ duration: 0.2 }}
-        className="relative w-full max-w-md rounded-2xl border border-white/[0.08] bg-[var(--bg-elevated,#1C2333)] p-6 shadow-2xl"
+        className="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl border border-white/[0.08] bg-[var(--bg-elevated,#1C2333)] p-6 shadow-2xl"
       >
         {/* Close */}
         <button
@@ -70,6 +71,11 @@ export function ReportBrandingModal({ onClose }: ReportBrandingModalProps) {
             Agency name
             <input className="mt-1 block w-full rounded border border-white/20 bg-transparent p-2"
               value={agencyName} maxLength={80} onChange={(event) => setAgencyName(event.target.value)} />
+          </label>
+          <label className="block text-sm text-gray-200">
+            Agency contact (optional email, website or phone)
+            <input className="mt-1 block w-full rounded border border-white/20 bg-transparent p-2"
+              value={contact} maxLength={160} onChange={(event) => setContact(event.target.value)} />
           </label>
           {logoError && <p role="alert" className="text-sm text-red-300">{logoError}</p>}
           {/* Logo upload */}
