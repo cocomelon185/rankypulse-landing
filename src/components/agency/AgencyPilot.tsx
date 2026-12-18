@@ -1,0 +1,46 @@
+"use client";
+
+import Link from "next/link";
+import { Download, ArrowRight, CheckCircle2 } from "lucide-react";
+import { track } from "@/lib/analytics";
+import { useState } from "react";
+
+export function AgencyPilot({ placement = "homepage" }: { placement?: "homepage" | "pricing" }) {
+  const [error, setError] = useState(false);
+  async function download() {
+    try {
+      setError(false);
+      const { createAgencySample } = await import("@/lib/agency-sample");
+      createAgencySample().save("rankypulse-agency-sample.pdf");
+      track("agency_sample_download", { placement });
+    } catch {
+      setError(true);
+    }
+  }
+  return (
+    <section aria-labelledby="agency-pilot-title" className="mx-auto max-w-5xl px-6 py-16">
+      <div className="grid gap-8 rounded-3xl border border-indigo-400/25 bg-[#151924] p-8 text-white md:grid-cols-[1.25fr_1fr] md:p-12">
+        <div>
+          <p className="mb-3 text-sm font-semibold text-indigo-300">For SEO agencies and freelancers</p>
+          <h2 id="agency-pilot-title" className="text-3xl font-bold tracking-tight md:text-4xl">Turn website findings into a client-ready report.</h2>
+          <p className="mt-4 max-w-lg text-slate-300">Show the evidence, explain the priorities and give prospects a practical improvement plan in your agency's branding.</p>
+          <ul className="my-7 space-y-3 text-sm text-slate-200">
+            {["Observed website findings and scan coverage", "Clear recommendations and next steps", "Agency logo, colors and contact details in the proposed pilot"].map((item) => (
+              <li key={item} className="flex gap-2"><CheckCircle2 size={18} className="shrink-0 text-emerald-400" />{item}</li>
+            ))}
+          </ul>
+          <button type="button" onClick={download} className="inline-flex items-center gap-2 rounded-xl bg-indigo-500 px-5 py-3 font-semibold text-white hover:bg-indigo-400"><Download size={18} /> Download sample PDF</button>
+          <p className="mt-2 text-xs text-slate-400">Illustrative agency branding, actual recorded RankyPulse observations, no signup.</p>
+          {error && <p role="alert" className="mt-2 text-sm text-red-300">Download failed. Try again or contact support@rankypulse.com.</p>}
+        </div>
+        <div className="flex flex-col justify-center rounded-2xl border border-white/10 bg-[#0e1220] p-6">
+          <p className="text-sm font-semibold text-indigo-300">Agency Pro pilot</p>
+          <p className="mt-3 text-4xl font-bold">$39 <span className="text-base font-normal text-slate-400">/ month planned</span></p>
+          <p className="mt-3 text-sm leading-relaxed text-slate-300">We're preparing a limited paid reporting pilot. Request access to discuss your workflow. No payment or subscription starts when you contact us.</p>
+          <a onClick={() => track("agency_pilot_interest_click", { placement })} href="mailto:support@rankypulse.com?subject=RankyPulse%20Agency%20Pro%20pilot" className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl border border-indigo-400/50 px-4 py-3 font-semibold text-indigo-200 hover:bg-indigo-500/10">Request pilot access <ArrowRight size={16} /></a>
+          <Link href="/audit" className="mt-4 text-center text-sm text-slate-300 underline underline-offset-4">Try a free homepage check</Link>
+        </div>
+      </div>
+    </section>
+  );
+}
