@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase";
+import { effectivePlan } from "@/lib/plan-access";
 import { getKeywordCap } from "@/lib/cost-engine";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +30,7 @@ export async function GET() {
 
   // Admin users get full "pro" access regardless of DB plan
   const isAdmin = session.user.role === "admin";
-  const plan = isAdmin ? "pro" : (data.plan ?? "free");
+  const plan = isAdmin ? "pro" : effectivePlan(data);
   const keywordCap = getKeywordCap(plan);
 
   // Count tracked keywords for this user

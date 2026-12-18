@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
+import { paidAgencyPeriod } from "@/lib/agency-billing";
 import { supabaseAdmin } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
@@ -34,7 +35,7 @@ export async function POST(req: NextRequest) {
     .update(rawBody)
     .digest("hex");
 
-  if (expectedSignature !== signature) {
+  if (!/^[0-9a-f]{64}$/i.test(signature) || !crypto.timingSafeEqual(Buffer.from(expectedSignature,"hex"),Buffer.from(signature,"hex"))) {
     console.warn("[Razorpay Webhook] Invalid signature");
     return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
   }
@@ -47,6 +48,20 @@ export async function POST(req: NextRequest) {
   }
 
   const eventType = event.event as string;
+
+  if (eventType === "subscription.charged") {
+    const payload = event.payload as any;
+    const sub = payload?.subscription?.entity;
+    const payment = payload?.payment?.entity;
+    if (sub?.notes?.website !== "rankypulse.com" || sub?.notes?.offer !== "agency_pro") return NextResponse.json({received:true});
+    const {data: row,error} = await supabaseAdmin.from("agency_subscriptions").select("user_id,plan_id").eq("subscription_id",sub.id).maybeSingle();
+    if (error || !row) return NextResponse.json({error:"Subscription not linked"}, {status:503});
+    const period = paidAgencyPeriod(sub,payment,row.plan_id);
+    if (!period || row.user_id !== sub.notes.user_id) return NextResponse.json({error:"Invalid subscription payment"}, {status:400});
+    const result = await supabaseAdmin.rpc("grant_agency_period",{p_user:row.user_id,p_subscription:sub.id,p_start:period.start,p_end:period.end});
+    if (result.error || result.data !== true) return NextResponse.json({error:"Access update failed"},{status:503});
+    return NextResponse.json({received:true});
+  }
 
   // Handle payment_link.paid (preferred — has notes with user_id)
   if (eventType === "payment_link.paid") {
