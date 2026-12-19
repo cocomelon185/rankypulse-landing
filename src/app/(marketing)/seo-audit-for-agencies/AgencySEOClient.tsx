@@ -11,8 +11,8 @@ export default function AgencySEOClient() {
       <main className="mx-auto max-w-6xl px-5 py-12 sm:px-8 lg:py-20">
         <header className="max-w-3xl">
           <p className="font-semibold text-indigo-700">SEO reporting for agencies</p>
-          <h1 className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">White-label SEO audits your clients can act on</h1>
-          <p className="mt-5 text-lg leading-relaxed text-slate-600">Run a homepage check, review the evidence and turn findings into a client-ready action plan. Preview a branded report for your next discovery call before deciding whether Agency Pro fits your workflow.</p>
+          <h1 className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">White-label SEO audit tool for agencies</h1>
+          <p className="mt-5 text-lg leading-relaxed text-slate-600">Run a free homepage SEO audit, review the evidence and create client-ready, white-label PDF reports. Preview a branded report for your next discovery call before deciding whether Agency Pro fits your workflow.</p>
           <div className="mt-7 flex flex-wrap gap-3"><Link href="/audit" className="rounded-xl bg-indigo-700 px-5 py-3 font-semibold text-white">Run a free homepage check</Link><Link href="#report-sample" className="rounded-xl border border-slate-300 px-5 py-3 font-semibold text-slate-800">Preview a sample report</Link></div>
           <p className="mt-3 text-sm text-slate-500">No card required for the free homepage check or sample.</p>
         </header>
@@ -39,7 +39,7 @@ export default function AgencySEOClient() {
             ["Can I download a sample without signing up?","Yes. Customize the sample name and accent color above and download the historical PDF without paying."],
             ["Can I use RankyPulse for client acquisition?","Use the free homepage check as a starting point, independently verify the findings, and discuss the proposed changes with the prospect."],
             ["Is the sample a live report for my website?","No. The sample uses recorded RankyPulse observations. Run a fresh audit for your own client’s site."],
-            ["How do I get Agency Pro?","See the access options above. The sample and free homepage check remain available while subscription checkout is being verified."]
+            ["How do I get Agency Pro?","See the access options above. The sample and free homepage check remain available while one-time pilot checkout is being verified."]
           ].map(([q,a])=><details key={q} className="rounded-lg border border-slate-200 p-4"><summary className="cursor-pointer font-semibold">{q}</summary><p className="mt-2 text-slate-600">{a}</p></details>)}
           <Link href="/seo-audit-for-freelancers" className="font-semibold text-indigo-700 underline">Working independently? Explore SEO reporting for freelancers.</Link>
         </section>

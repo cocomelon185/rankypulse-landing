@@ -32,6 +32,7 @@ export async function POST(req: Request) {
     const {data: existing,error: readError}=await supabaseAdmin.from("agency_subscriptions").select("*").eq("user_id",userId).maybeSingle();
     if(readError) return err("Checkout setup unavailable",503);
     if(action==="status") return NextResponse.json({status:existing?.status??"none",paidUntil:existing?.paid_until??null});
+    if(existing?.plan_id === "pilot_one_time_30d") return err("This is a non-renewing pilot, not a subscription",409);
     if(action==="cancel") {
       if(!existing?.subscription_id) return err("No subscription found",404);
       const remote=await razorpayRequest("/subscriptions/"+existing.subscription_id);
