@@ -7,8 +7,8 @@ export function pilotEnabled(accountId?: string | null) {
     (!!qaId && !!accountId && qaId===accountId);
   return permitted &&
     process.env.RANKYPULSE_AGENCY_CHECKOUT_ENABLED !== "true" &&
-    !!process.env.RAZORPAY_KEY_ID?.startsWith("rzp_live_") &&
-    !!process.env.RAZORPAY_KEY_SECRET && !!process.env.RAZORPAY_WEBHOOK_SECRET;
+    !!process.env.RANKYPULSE_AGENCY_RAZORPAY_KEY_ID?.startsWith("rzp_live_") &&
+    !!process.env.RANKYPULSE_AGENCY_RAZORPAY_KEY_SECRET && !!process.env.RAZORPAY_WEBHOOK_SECRET;
 }
 // Customer details required by the USD payment-link form. Do not store or log them.
 export function pilotCustomer(email: unknown, contact: unknown) {
