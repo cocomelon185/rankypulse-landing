@@ -8,6 +8,15 @@ export async function razorpayRequest(path: string, body?: unknown) {
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     cache:"no-store", signal:AbortSignal.timeout(12000)
   });
-  if (!response.ok) throw new Error("Payment provider unavailable ("+response.status+")");
+  if (!response.ok) {
+    // Never log response bodies, request payloads, or authorization headers.
+    const detail=await response.json().catch(()=>null);
+    const safeToken=(v:unknown)=>typeof v==="string" && /^[a-zA-Z_][a-zA-Z0-9_.-]{0,63}$/.test(v) ? v : undefined;
+    console.warn("[Razorpay] Request rejected",{
+      operation:path.startsWith("/payment_links")?"payment_links":path.startsWith("/subscriptions")?"subscriptions":"other",
+      status:response.status,code:safeToken(detail?.error?.code),field:safeToken(detail?.error?.field),
+    });
+    throw new Error("Payment provider unavailable ("+response.status+")");
+  }
   return response.json();
 }
