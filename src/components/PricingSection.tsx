@@ -27,15 +27,6 @@ const plans = [
     href: "/pricing",
     popular: true,
   },
-  {
-    name: "Pro",
-    priceUsd: "$29",
-    priceInr: "₹2,600",
-    audits: "Unlimited audits",
-    cta: "Buy Pro",
-    href: "/pricing",
-    popular: false,
-  },
 ];
 
 export function PricingSection() {
@@ -84,7 +75,7 @@ export function PricingSection() {
             </button>
           </p>
         </div>
-        <div className="grid gap-8 md:grid-cols-3">
+        <div className="grid gap-8 md:grid-cols-2">
           {plans.map((plan) => (
             <Card
               key={plan.name}
@@ -107,7 +98,7 @@ export function PricingSection() {
                   {currency === "USD" ? plan.priceUsd : plan.priceInr}
                 </span>
                 {plan.priceInr !== "Free" && (
-                  <span className="ml-1 text-gray-500">/ mo</span>
+                  <span className="ml-1 text-gray-500">/ 31 days</span>
                 )}
               </div>
               <p className="mb-6 text-gray-600">{plan.audits}</p>

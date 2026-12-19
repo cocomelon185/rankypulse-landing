@@ -3425,9 +3425,7 @@ Run a free audit with RankyPulse to see how modern site auditing works. Takes 5 
 
 Free: 1 audit per month (limited to reasonable crawl size)
 
-Pro: $29/month - Unlimited audits, automated monitoring, priority support
-
-Agency: $99/month - Everything in Pro + client management, bulk audits
+Agency Pro pilot: $39 for 30 days, no automatic renewal. See the pricing page for availability and current features.
 
 Best for: Small businesses, freelancers, agencies on a budget
 
@@ -3583,7 +3581,7 @@ Agencies doing competitive research, enterprises needing backlink analysis, team
 
 • You want fast results with clear priorities (what to fix first)
 
-• You're budget-conscious (starting at $29/month)
+• You're budget-conscious and want to start with a free homepage check
 
 • You want no learning curve (just sign up and audit)
 
@@ -3619,9 +3617,9 @@ Agencies doing competitive research, enterprises needing backlink analysis, team
 
 Goal: Quickly audit 5 client sites per month, deliver clear reports
 
-Recommendation: RankyPulse Pro ($29/month)
+Recommendation: Try the RankyPulse agency report sample and check Agency Pro pilot availability.
 
-Why? RankyPulse gives you unlimited audits, automatic prioritization, and results you can explain to clients. Takes 15 minutes per site. At $29/month, it's less than you'd charge for 1 audit.
+Why? RankyPulse provides prioritized website findings and client-ready sample reports.
 
 **Scenario 2: In-House SEO Team at an Agency**
 

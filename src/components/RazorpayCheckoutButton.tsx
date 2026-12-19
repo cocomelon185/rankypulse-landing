@@ -6,8 +6,8 @@ import { Loader2 } from "lucide-react";
 
 
 interface RazorpayCheckoutButtonProps {
-  plan: "Starter" | "Pro";
-  planSlug: "starter" | "pro";
+  plan: "Starter";
+  planSlug: "starter";
   currency: "USD" | "INR";
   billing?: "monthly" | "annual";
   variant?: "primary" | "secondary";

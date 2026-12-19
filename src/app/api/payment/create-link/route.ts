@@ -11,12 +11,8 @@ const PLAN_CONFIG: Record<
 > = {
   starter_inr_monthly: { amount: 99900, currency: "INR", description: "RankyPulse Starter – Monthly" },
   starter_inr_annual:  { amount: 799 * 12 * 100, currency: "INR", description: "RankyPulse Starter – Annual" },
-  pro_inr_monthly:     { amount: 260000, currency: "INR", description: "RankyPulse Pro – Monthly" },
-  pro_inr_annual:      { amount: 2080 * 12 * 100, currency: "INR", description: "RankyPulse Pro – Annual" },
   starter_usd_monthly: { amount: 900, currency: "USD", description: "RankyPulse Starter – Monthly" },
   starter_usd_annual:  { amount: 7 * 12 * 100, currency: "USD", description: "RankyPulse Starter – Annual" },
-  pro_usd_monthly:     { amount: 2900, currency: "USD", description: "RankyPulse Pro – Monthly" },
-  pro_usd_annual:      { amount: 23 * 12 * 100, currency: "USD", description: "RankyPulse Pro – Annual" },
 };
 
 /**
