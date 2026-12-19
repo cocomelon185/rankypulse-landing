@@ -32,7 +32,7 @@ export async function POST(req:Request) {
     if(action==="status") return NextResponse.json({status:row?.plan_id===PILOT_PLAN?row.status:row?"existing_subscription":"none",paidUntil:row?.paid_until??null});
     if(row) {
       if(row.plan_id===PILOT_PLAN && row.status==="pilot_created" && /^plink_[A-Za-z0-9]+$/.test(row.subscription_id??"")) {
-        const link=await razorpayRequest("/payment_links/"+row.subscription_id);
+        const link=await razorpayRequest("/payment_links/"+row.subscription_id,undefined,"agency-pilot");
         if(validPilotLink(link,userId) && link.id===row.subscription_id && link.status==="created") return NextResponse.json({url:link.short_url});
         if(link.status==="paid") return err("Payment received; access confirmation is pending. Please refresh or contact support.",409);
       }
@@ -53,7 +53,7 @@ export async function POST(req:Request) {
       notes:{website:"rankypulse.com",offer:PILOT_OFFER,user_id:userId},
       notify:{sms:false,email:false},reminder_enable:false,
       callback_url:"https://rankypulse.com/pricing",callback_method:"get"
-    });
+    },"agency-pilot");
     if(!validPilotLink(link,userId)||link.status!=="created") return err("Could not verify the payment link. Contact support.",502);
     // The existing table stores provider IDs; pilot rows use plink_ rather than sub_.
     const {error:saveError}=await supabaseAdmin.from("agency_subscriptions").update({subscription_id:link.id,checkout_url:link.short_url,status:"pilot_created"}).eq("user_id",userId).eq("plan_id",PILOT_PLAN);
