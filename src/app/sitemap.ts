@@ -44,6 +44,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${BASE}/compare/rankypulse-vs-ahrefs`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${BASE}/roadmap`, changeFrequency: "weekly", priority: 0.6 },
     // Solutions
+    { url: `${BASE}/white-label-seo-audit-report-sample`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${BASE}/seo-audit-for-small-business`, changeFrequency: "monthly", priority: 0.7 },
     { url: `${BASE}/seo-audit-for-freelancers`, changeFrequency: "monthly", priority: 0.7 },
     { url: `${BASE}/seo-audit-for-ecommerce`, changeFrequency: "monthly", priority: 0.7 },
