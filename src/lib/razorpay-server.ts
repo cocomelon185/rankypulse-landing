@@ -1,6 +1,8 @@
 import "server-only";
-export async function razorpayRequest(path: string, body?: unknown) {
-  const id = process.env.RAZORPAY_KEY_ID, secret = process.env.RAZORPAY_KEY_SECRET;
+export async function razorpayRequest(path: string, body?: unknown, credentialScope: "default" | "agency-pilot" = "default") {
+  const agency = credentialScope === "agency-pilot";
+  const id = agency ? process.env.RANKYPULSE_AGENCY_RAZORPAY_KEY_ID : process.env.RAZORPAY_KEY_ID;
+  const secret = agency ? process.env.RANKYPULSE_AGENCY_RAZORPAY_KEY_SECRET : process.env.RAZORPAY_KEY_SECRET;
   if (!id || !secret) throw new Error("Payment configuration unavailable");
   const response = await fetch("https://api.razorpay.com/v1" + path, {
     method: body === undefined ? "GET" : "POST",
