@@ -1098,7 +1098,7 @@ export function AuditDomainClient({ domain }: { domain: string }) {
                                                                     <button onClick={() => router.push("/pricing")}
                                                                         className="flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition hover:opacity-80"
                                                                         style={{ background: "rgba(123,92,245,0.1)", color: "#7B5CF5", border: "1px solid rgba(123,92,245,0.3)" }}>
-                                                                        <Lock size={12} /> AI Fix ($29)
+                                                                        <Lock size={12} /> AI Fix (paid access)
                                                                     </button>
                                                                 )}
                                                             </div>

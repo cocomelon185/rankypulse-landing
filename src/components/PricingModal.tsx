@@ -36,21 +36,6 @@ const plans = [
     href: "/pricing",
     popular: true,
   },
-  {
-    name: "Pro",
-    priceUsd: "$29",
-    priceInr: "₹2,600",
-    audits: "Unlimited audits",
-    features: [
-      "Everything in Starter",
-      "Competitor gap finder",
-      "Growth tracker",
-      "Priority support",
-    ],
-    cta: "Buy Pro",
-    href: "/pricing",
-    popular: false,
-  },
 ];
 
 export function PricingModal({ onClose }: PricingModalProps) {
@@ -110,7 +95,7 @@ export function PricingModal({ onClose }: PricingModalProps) {
           </div>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-3">
+        <div className="grid gap-6 md:grid-cols-2">
           {plans.map((plan) => (
             <Card
               key={plan.name}
@@ -131,7 +116,7 @@ export function PricingModal({ onClose }: PricingModalProps) {
                   {currency === "USD" ? plan.priceUsd : plan.priceInr}
                 </span>
                 {plan.priceUsd !== "$0" && (
-                  <span className="ml-1 text-gray-500">/month</span>
+                  <span className="ml-1 text-gray-500">/31 days</span>
                 )}
               </div>
               <p className="mb-6 text-gray-600">{plan.audits}</p>

@@ -161,7 +161,7 @@ export default function CompareRankyPulseVsAhrefsPage() {
                 </tr>
                 <tr>
                   <td className="px-6 py-4 text-gray-700">Mid tier</td>
-                  <td className="px-6 py-4 text-center text-green-700 font-medium">$29/month (Pro)</td>
+                  <td className="px-6 py-4 text-center text-green-700 font-medium">$39 / 30 days (Agency Pro pilot; launch pending)</td>
                   <td className="px-6 py-4 text-center text-gray-700">$249/month (Standard)</td>
                 </tr>
                 <tr className="bg-gray-50">
