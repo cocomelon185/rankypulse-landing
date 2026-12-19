@@ -6,7 +6,7 @@ import { track } from "@/lib/analytics";
 import { useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
 
-export function AgencyPilot({ placement = "homepage" }: { placement?: "homepage" | "pricing" }) {
+export function AgencyPilot({ placement = "homepage" }: { placement?: "homepage" | "pricing" | "agency" | "freelancer" }) {
   const [error, setError] = useState(false);
   const { status } = useSession();
   const [available,setAvailable] = useState(false);
@@ -53,7 +53,7 @@ export function AgencyPilot({ placement = "homepage" }: { placement?: "homepage"
             ))}
           </ul>
           <button type="button" onClick={download} className="inline-flex items-center gap-2 rounded-xl bg-indigo-500 px-5 py-3 font-semibold text-white hover:bg-indigo-400"><Download size={18} /> Download sample PDF</button>
-          <p className="mt-2 text-xs text-slate-400">Illustrative agency branding, actual recorded RankyPulse observations, no signup.</p>
+          <p className="mt-2 text-xs text-slate-400">Historical RankyPulse observations, illustrative branding, no signup.</p><Link href="/white-label-seo-audit-report-sample" className="mt-3 inline-block text-sm font-medium text-indigo-200 underline underline-offset-4">Customize the sample with your agency name and color</Link>
           {error && <p role="alert" className="mt-2 text-sm text-red-300">Download failed. Try again or contact support@rankypulse.com.</p>}
         </div>
         <div className="flex flex-col justify-center rounded-2xl border border-white/10 bg-[#0e1220] p-6">
@@ -63,7 +63,7 @@ export function AgencyPilot({ placement = "homepage" }: { placement?: "homepage"
             <p className="mt-3 text-sm leading-relaxed text-slate-300">USD 39 per month, up to 12 monthly charges. Cancel future renewals. Paid access begins after payment confirmation.</p>
             {status!=="authenticated" ? <Link href="/auth/signin?callbackUrl=%2Fpricing" className="mt-6 rounded-xl bg-indigo-500 px-4 py-3 text-center font-semibold">Sign in to subscribe</Link> : subscription==="none" || subscription==="created" ? <button type="button" disabled={busy} onClick={()=>void billing("start")} className="mt-6 rounded-xl bg-indigo-500 px-4 py-3 font-semibold disabled:opacity-50">{busy?"Opening checkout…":"Subscribe with Razorpay"}</button> : <p className="mt-4 text-sm">Subscription status: {subscription.replaceAll("_"," ")}</p>}
           </> : <><p className="mt-3 text-sm leading-relaxed text-slate-300">Request access to our paid reporting pilot. No subscription or payment begins when you get in touch.</p>
-            <a onClick={() => track("agency_pilot_interest_click", { placement })} href="mailto:support@rankypulse.com?subject=RankyPulse%20Agency%20Pro%20pilot" className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl border border-indigo-400/50 px-4 py-3 font-semibold text-indigo-200 hover:bg-indigo-500/10">Request pilot access <ArrowRight size={16} /></a></>}
+            <a onClick={() => track("agency_pilot_interest_click", { placement })} href="mailto:support@rankypulse.com?subject=RankyPulse%20Agency%20Pro%20pilot&body=Hello%20RankyPulse%2C%0A%0AI%20would%20like%20to%20try%20the%20agency%20reporting%20pilot.%0A%0AAgency%20name%3A%20%0AWebsite%20(optional)%3A%20%0AApproximate%20monthly%20client%20audits%3A%20%0AWhat%20I%20need%20from%20my%20reports%3A%20%0A%0AThank%20you." className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl border border-indigo-400/50 px-4 py-3 font-semibold text-indigo-200 hover:bg-indigo-500/10">Request pilot access <ArrowRight size={16} /></a>{status==="unauthenticated" && <Link href="/auth/signup?callbackUrl=%2Fpricing" onClick={() => track("agency_account_signup_click",{placement})} className="mt-4 text-center text-sm text-indigo-200 underline underline-offset-4">Create a free account</Link>}</>}
           {status==="authenticated" && ["paid","created"].includes(subscription) && <button type="button" disabled={busy} onClick={()=>{if(window.confirm("Cancel future subscription renewals?"))void billing("cancel")}} className="mt-4 text-sm underline">Cancel future renewals</button>}
           {billingMessage && <p role="status" className="mt-3 text-sm text-slate-200">{billingMessage}</p>}
           <Link href="/audit" className="mt-4 text-center text-sm text-slate-300 underline underline-offset-4">Try a free homepage check</Link>

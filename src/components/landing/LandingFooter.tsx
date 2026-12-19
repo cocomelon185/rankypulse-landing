@@ -21,6 +21,7 @@ const LINKS = {
   ],
   "SEO Audit For": [
     { label: "Agencies", href: "/seo-audit-for-agencies" },
+    { label: "Sample SEO Report", href: "/white-label-seo-audit-report-sample" },
     { label: "E-commerce", href: "/seo-audit-for-ecommerce" },
     { label: "SaaS", href: "/seo-audit-for-saas" },
     { label: "Freelancers", href: "/seo-audit-for-freelancers" },
@@ -92,7 +93,7 @@ export function LandingFooter() {
         {/* Bottom row */}
         <div className="flex flex-col items-center justify-between gap-4 border-t border-white/5 pt-8 sm:flex-row">
           <p className="font-['DM_Sans'] text-xs text-gray-400">
-            © 2026 RankyPulse. Built for site owners, not SEOs.
+            © 2026 RankyPulse. Built for website owners, freelancers and agencies.
           </p>
           <div className="flex items-center gap-4">
             <a

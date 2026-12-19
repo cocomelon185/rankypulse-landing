@@ -10,4 +10,11 @@ describe("agency sample report", () => {
       expect(contents).toContain(text);
     }
   });
+  it("personalizes sample branding without changing evidence", () => {
+    const pdf = createAgencySample({agencyName:"Example Studio", primaryColor:"#9f1239"}).output();
+    expect(pdf).toContain("Example Studio");
+    expect(pdf).toContain("SAMPLE AGENCY");
+    expect(pdf).toContain("Align public pricing");
+    expect(pdf).toContain("Unavailable");
+  });
 });
