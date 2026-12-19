@@ -71,7 +71,7 @@ export default function SEOAuditTemplateClient() {
               A professional SEO audit isn't just about finding issues — it's about organizing them, prioritizing by impact, and creating an actionable roadmap. Our template helps you do exactly that.
             </p>
             <p className="text-gray-600">
-              This template is used by SEO agencies and in-house teams to conduct thorough audits, communicate findings to stakeholders, and track implementation progress. It's organized, comprehensive, and results-oriented.
+              This template is designed for SEO agencies and in-house teams to conduct thorough audits, communicate findings to stakeholders, and track implementation progress. It's organized, comprehensive, and results-oriented.
             </p>
           </div>
 
@@ -240,14 +240,14 @@ export default function SEOAuditTemplateClient() {
           <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-8">
             <h3 className="mb-3 text-lg font-semibold text-gray-900">Save Time with Automated Audits</h3>
             <p className="mb-6 text-gray-600">
-              Manually auditing your SEO is time-consuming. RankyPulse audits your entire site automatically, fills in the template, and prioritizes issues for you. Run it free today.
+              Start with a free homepage check to identify observed SEO issues. Agencies can also preview a customizable white-label report before choosing paid access.
             </p>
             <div className="flex flex-wrap gap-4">
               <Link href="/audit">
                 <Button size="lg">Run Free SEO Audit</Button>
               </Link>
-              <Link href="/pricing">
-                <Button variant="outline" size="lg">View Plans</Button>
+              <Link href="/white-label-seo-audit-report-sample">
+                <Button variant="outline" size="lg">Download white-label SEO audit sample</Button>
               </Link>
             </div>
           </div>

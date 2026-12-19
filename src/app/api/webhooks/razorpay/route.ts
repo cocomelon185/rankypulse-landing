@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
+import { PILOT_PLAN, PILOT_OFFER, paidPilotPeriod } from "@/lib/agency-pilot-billing";
 import { paidAgencyPeriod } from "@/lib/agency-billing";
 import { supabaseAdmin } from "@/lib/supabase";
 
@@ -71,6 +72,15 @@ export async function POST(req: NextRequest) {
 
     const notes = paymentLink?.notes as Record<string, string> | undefined;
     const userId = notes?.user_id;
+    if (notes?.offer === PILOT_OFFER) {
+      const {data: row,error} = await supabaseAdmin.from("agency_subscriptions").select("user_id,plan_id").eq("subscription_id",paymentLink.id).maybeSingle();
+      if (error || !row) return NextResponse.json({error:"Pilot payment not linked"},{status:503});
+      const period=paidPilotPeriod(paymentLink,payment,row.user_id);
+      if (!period || row.plan_id!==PILOT_PLAN) return NextResponse.json({error:"Invalid pilot payment"},{status:400});
+      const result=await supabaseAdmin.rpc("grant_agency_period",{p_user:row.user_id,p_subscription:paymentLink.id,p_start:period.start,p_end:period.end});
+      if(result.error || result.data!==true) return NextResponse.json({error:"Access update failed"},{status:503});
+      return NextResponse.json({received:true});
+    }
     const planSlug = notes?.plan as "starter" | "pro" | undefined;
     const billing = notes?.billing ?? "monthly";
     const paymentId = payment?.id as string | undefined;
