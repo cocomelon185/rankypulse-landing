@@ -1,3 +1,5 @@
+import {signals,content} from "@/lib/advanced";
+import {createHash} from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -481,7 +483,7 @@ export async function GET(req: NextRequest) {
             issues.push({
                 id: "redirect_chain",
                 sev: "MED",
-                msg: `Redirect chain: ${redirectChain.length - 1} hops`,
+                msg: `Redirect chain: ${redirectChain.join(" → ")}`,
             });
         }
 
@@ -527,6 +529,7 @@ export async function GET(req: NextRequest) {
                 is_root: isRoot,
                 psi_available: !!psi,
                 tech_stack: techStack,
+                advanced:html?{...signals(html,psi),chain:redirectChain,hash:content(html)?createHash("sha256").update(content(html)).digest("hex"):undefined}:undefined,
                 ...extraMeta,
             },
         }, { onConflict: "job_id,url", ignoreDuplicates: false });

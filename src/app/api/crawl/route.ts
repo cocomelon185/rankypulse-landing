@@ -1,3 +1,4 @@
+import {signals} from "@/lib/advanced";
 import { NextRequest, NextResponse } from 'next/server';
 import { buildAuditData, checkBrokenLinks, extractInternalLinks, fetchHTML, fetchPSI, withTimeout } from '@/lib/homepage-audit';
 
@@ -94,7 +95,7 @@ export async function GET(req: NextRequest) {
       withTimeout(fetchPSI(page.url), 10000, null),
       checkBrokenLinks(extractInternalLinks(page.html, page.url)),
     ]);
-    const auditData = buildAuditData(cleanDomain, page.html, psi, links, page.url, page.complete);
+    const auditData = {...buildAuditData(cleanDomain, page.html, psi, links, page.url, page.complete),advanced:signals(page.html,psi)};
 
     // Cache the result for 30 minutes
     setCached(cleanDomain, auditData as unknown as Record<string, unknown>);

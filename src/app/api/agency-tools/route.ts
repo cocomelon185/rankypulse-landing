@@ -1,10 +1,13 @@
+import {getResend} from "@/lib/resend";
+import {supabaseAdmin} from "@/lib/supabase";
+import {graph} from "@/lib/advanced";
 import {getServerSession} from "next-auth";
 import {authOptions} from "@/lib/auth";
 import {account,storage,list,remove,digest,validDomain} from "@/lib/report-delivery";
-import {randomUUID} from "node:crypto";
+import {randomUUID,randomBytes} from "node:crypto";
 export const maxDuration=60;
 const fail=(error:string,status=400)=>Response.json({error},{status});
-type Config={owner:string;id:string;name:string};
+type Config={owner:string;id:string;name:string;alerts?:boolean};
 const throttle=new Map<string,number>();
 async function read<T>(path:string):Promise<T|null>{
  const r=await (await storage()).download(path);
@@ -34,7 +37,20 @@ export async function POST(req:Request){
   const folder="inquiries/"+digest(cfg.owner);
   if((await list(folder)).length>=100)return fail("This form is full.",409);
   const id=digest(email+"|"+domain);
-  await write(folder+"/"+id+".json",{email,domain,id,created:new Date().toISOString(),agency:cfg.name,consent:true},true);
+  const path=folder+"/"+id+".json";
+  if(!await read(path)){
+   await write(path,{email,domain,id,created:new Date().toISOString(),agency:cfg.name,consent:true,stage:"New"});
+   if(cfg.alerts){
+    try{
+     const recipient=await account(cfg.owner);
+     const result=await getResend().emails.send({
+      from:process.env.RESEND_FROM||"RankyPulse <noreply@rankypulse.com>",to:recipient.email,
+      subject:"New website audit inquiry",text:"A visitor requested follow-up. Review your private inquiry inbox at https://rankypulse.com/app/reports"
+     },{idempotencyKey:digest(cfg.id+"|"+id)});
+     if(result.error)console.warn("Lead alert unavailable");
+    }catch{console.warn("Lead alert unavailable")}
+   }
+  }
   return Response.json({domain});
  }
  const owner=(await getServerSession(authOptions))?.user?.id;
@@ -47,13 +63,39 @@ export async function POST(req:Request){
   if(!cfg)return fail("No widget found");
   await remove("widgets/"+cfg.id+".json");await remove(config);return Response.json({ok:true});
  }
+ if(b.action==="revokePortal"&&/^[a-f0-9]{48}$/.test(b.id)){
+  const path="portals/"+b.id+".json";
+  const item=await read<{owner:string}>(path);
+  if(item?.owner!==owner)return fail("Unavailable",404);
+  await remove(path);await remove("clients/"+uid+"/"+b.id+".json");return Response.json({ok:true});
+ }
  if(b.action==="dashboard"){
   const cfg=await read<Config>(config);
   const files=await list(folder);
   const leads=await Promise.all(files.map(f=>read(folder+"/"+f)));
-  return Response.json({pro,key:cfg?.id,name:cfg?.name,leads:leads.filter(Boolean)});
+  const clients=await list("clients/"+uid);const portals=await Promise.all(clients.map(f=>read("clients/"+uid+"/"+f)));return Response.json({alerts:!!cfg?.alerts,portals:portals.filter(Boolean),pro,key:cfg?.id,name:cfg?.name,leads:leads.filter(Boolean)});
+ }
+ if(b.action==="follow"&&/^[a-f0-9]{64}$/.test(b.id)&&["New","Contacted","Qualified","Won","Closed"].includes(b.stage)&&/^(?:\d{4}-\d\d-\d\d)?$/.test(b.due)){
+  const path=folder+"/"+b.id+".json",lead=await read<Lead>(path);
+  if(!lead)return fail("Lead unavailable",404);
+  await write(path,{...lead,stage:b.stage,due:b.due},true);return Response.json({ok:true})
+ }
+ if(b.action==="graph"&&validDomain(domain)){
+  const jobs=await supabaseAdmin.from("crawl_jobs").select("id,created_at").eq("user_id",owner).eq("domain",domain).eq("status","completed").order("created_at",{ascending:false}).limit(1);
+  const j=jobs.data?.[0];
+  if(!j)return fail("Complete a site audit for this domain first.");
+  const rows=await supabaseAdmin.from("audit_pages").select("url,metadata").eq("job_id",j.id).neq("url","__site_level__").limit(1000);
+  if(rows.error)throw Error();
+  return Response.json({...graph(rows.data,domain,String(b.inventory||"").slice(0,200000)),date:j.created_at});
  }
  if(!pro)return fail("Pro required",403);
+ if(b.action==="alerts"){
+  const cfg=await read<Config>(config);
+  if(!cfg)return fail("Enable your widget first");
+  const next={...cfg,alerts:b.enabled===true};
+  await write("widgets/"+cfg.id+".json",next,true);await write(config,next,true);
+  return Response.json({ok:true});
+ }
  if(b.action==="enable"){
   const name=String(b.name||"").trim();
   if(!name||name.length>70)return fail("Enter your agency name");
@@ -63,6 +105,17 @@ export async function POST(req:Request){
   return Response.json({ok:true});
  }
  if(!validDomain(domain))return fail("Enter a public domain");
+ if(b.action==="portal"){
+  const agency=String(b.name||"").trim().slice(0,75);
+  const host=String(b.host||"").toLowerCase().trim();
+  if(!agency||(host&&!validDomain(host)))return fail("Specify your agency and a valid optional host name.");
+  if((await list("clients/"+uid)).length>=30)return fail("Revoke an older portal first.");
+  const id=randomBytes(24).toString("hex"),password=randomBytes(18).toString("base64url"),expiry=Date.now()+30*86400000;
+  const data={domain,id,agency,expiry,origin:host?"https://"+host:""};
+  await write("clients/"+uid+"/"+id+".json",data);
+  try{await write("portals/"+id+".json",{...data,owner,hash:digest(password)})}catch{await remove("clients/"+uid+"/"+id+".json");throw Error()}
+  return Response.json({...data,password});
+ }
  const dir="snapshots/"+uid+"/"+digest(domain);
  if(b.action==="history"){
   const files=(await list(dir)).sort().reverse().slice(0,12);
@@ -72,7 +125,7 @@ export async function POST(req:Request){
  const r=await fetch("https://rankypulse.com/api/crawl?fresh=1&domain="+encodeURIComponent(domain),{cache:"no-store",redirect:"error",signal:AbortSignal.timeout(35000)});
  const a=await r.json();
  if(!r.ok||!a.evidence?.htmlComplete||!Number.isFinite(a.score)||a.domain!==domain)return fail("Complete scan unavailable for "+domain+". Try again later.",422);
- const scan={domain,score:a.score,date:a.lastScanned,e:a.evidence,issues:a.issues};
+ const scan={domain,score:a.score,date:a.lastScanned,advanced:a.advanced,e:a.evidence,issues:a.issues};
  await write(dir+"/"+Date.now()+"-"+randomUUID()+".json",scan);
  return Response.json(scan);
  }catch{return fail("Could not complete this request. Refresh and retry.",503)}
