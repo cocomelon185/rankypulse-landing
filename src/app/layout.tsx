@@ -112,7 +112,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   "@id": "https://rankypulse.com/#website",
                   "url": "https://rankypulse.com/",
                   "name": "RankyPulse",
-                  "description": "Get a complete SEO audit with step-by-step fix guides.",
+                  "description": "Review homepage evidence and prioritized SEO fixes.",
                   "potentialAction": [
                     {
                       "@type": "SearchAction",

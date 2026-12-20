@@ -1,5 +1,6 @@
 "use client";
 
+import {grade,groups,ledger} from "@/lib/checklist";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useScrollToIssue } from "@/hooks/useScrollToIssue";
@@ -48,7 +49,7 @@ function ScanEvidence({ evidence, score, scannedAt, onRefresh }: {
         <div>
           <h2 className="text-2xl font-semibold text-white">Homepage scan results</h2>
           <p className="mt-2 text-sm text-gray-300">
-            {evidence.htmlComplete ? <>RankyPulse checklist score <strong>{score}/100</strong></> : "Partial HTML scan"}
+            {evidence.htmlComplete ? <>RankyPulse checklist score <strong>{grade(evidence)}</strong></> : "Partial HTML scan"}
             {" · "}Scanned <time dateTime={scannedAt}>{new Date(scannedAt).toLocaleString()}</time>
           </p>
         </div>
@@ -61,7 +62,12 @@ function ScanEvidence({ evidence, score, scannedAt, onRefresh }: {
         Mobile lab measurements are shown when PageSpeed Insights returns them.
         {!evidence.htmlComplete && " The HTML read was incomplete, so missing elements could not be verified."}
       </p>
-      <dl className="mt-4 grid gap-3 sm:grid-cols-2">
+      <div className="mt-5 grid gap-3 sm:grid-cols-2">{groups(evidence).map(g=><div key={g.name} className="rounded-xl border border-white/15 p-4">
+ <h3 className="flex flex-wrap justify-between gap-2 font-semibold text-white">{g.name}<span>{g.result}</span></h3>
+ {g.items.map(c=><p key={c.label} className="mt-2 flex justify-between gap-3 text-sm text-slate-300">{c.label}<span className={c.loss===null?"text-slate-400":c.loss?"text-amber-300":"text-teal-300"}>{c.loss===null?"Unavailable":c.loss?"−"+c.loss+" pts":"Passed"}</span></p>)}
+ </div>)}</div>
+ <p className="mt-3 text-sm text-slate-300">Each group has 25 possible points. Unavailable checks are excluded. Editorial suggestions have no penalty. <a href="/audit-methodology" className="underline">Scoring rules</a></p>
+ <dl className="mt-4 grid gap-3 sm:grid-cols-2">
         {rows.map(([label, value]) => (
           <div key={label} className="min-w-0 rounded-lg bg-white/5 p-3">
             <dt className="text-sm font-semibold text-white">{label}</dt>
@@ -216,9 +222,10 @@ export function AuditDomainClient({ domain: rawDomain }: { domain: string }) {
           {/* Export button row */}
           <div className="flex justify-end">
             {auditData.evidence.htmlComplete && <ExportPdfButton audit={{
-              domain, title: "Homepage audit", score: auditData.score, scannedAt: auditData.lastScanned,
+              domain, title: "Homepage audit", score: auditData.evidence.breakdown?.complete?auditData.score:-1, scannedAt: auditData.lastScanned,
               scope: "Homepage HTML and a sample of internal links.",
               evidence: [
+                ...ledger(auditData.evidence),
                 `Fetched URL: ${auditData.evidence.pageUrl}`,
                 `Title: ${auditData.evidence.title || "Missing"}`,
                 `Meta description: ${auditData.evidence.metaDescription || "Missing"}`,
@@ -305,7 +312,7 @@ function SaveDomainTracker({ domain }: { domain: string }) {
           ✓ Domain saved! You&apos;ll receive weekly SEO progress reports for <strong>{domain}</strong>.
         </p>
         <p className="mt-2 font-['DM_Sans'] text-xs text-[var(--text-muted)]">
-          Pro members also get keyword ranking alerts and competitor diff reports.{" "}
+          Pro includes branded homepage reports and comparisons.{" "}
           <a href="/pricing" className="text-[var(--accent-primary)] hover:underline">
             Upgrade to Pro →
           </a>
