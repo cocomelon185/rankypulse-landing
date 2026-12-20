@@ -37,7 +37,7 @@ export default function PrivacyPage() {
             Privacy Policy
           </h1>
           <p className="mt-4 font-['DM_Sans'] text-sm text-gray-500">
-            Last updated: February 2026
+            Last updated: December 2026
           </p>
 
           <div className="mt-12 space-y-10 font-['DM_Sans'] text-gray-300">
@@ -67,6 +67,15 @@ export default function PrivacyPage() {
                 device and browser information, IP address, and cookies or similar
                 technologies for session management and analytics.
               </p>
+            </section>
+
+            <section id="google-reporting" className="scroll-mt-24 space-y-4 leading-relaxed">
+              <h2 className="text-xl font-semibold text-white">Optional Google reporting</h2>
+              <p>Signing in with Google uses basic profile information. The separate Google reporting window asks for read-only access to each service you choose. You can use the homepage audit without connecting either service.</p>
+              <p>Search Console access lets the report read clicks, impressions, click-through rate and average search position for the property you enter. Google Analytics access lets it read GA4 session totals and session sources for the property ID you enter. It groups identifiable referrals from ChatGPT, Gemini and Perplexity. Google grants these permissions at account level, so they may cover other properties available to your Google account. RankyPulse requests report data only for the property you enter.</p>
+              <p>The reporting window sends the property identifier and date ranges directly to Google over HTTPS. It uses a temporary Google access token in the browser to display a comparison of two 28-day periods. This feature does not send your reporting token or returned metrics to RankyPulse servers, advertising services, AI providers or client portals. It does not change your Google settings or schedule background imports.</p>
+              <p>Close the reporting window to clear its displayed results. If you print or save a PDF, you control that copy and must delete it separately. Closing the window does not revoke Google permissions. You can remove RankyPulse from <a className="underline" href="https://myaccount.google.com/connections">your Google account connections</a> at any time. For help or account deletion requests, contact <a className="underline" href="mailto:support@rankypulse.com">support@rankypulse.com</a>.</p>
+              <p>RankyPulse uses Google API data in accordance with the <a className="underline" href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including its Limited Use requirements.</p>
             </section>
 
             <section>
