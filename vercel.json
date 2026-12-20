@@ -2,7 +2,12 @@
   "redirects": [
     {
       "source": "/(.*)",
-      "has": [{ "type": "host", "value": "www.rankypulse.com" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "www.rankypulse.com"
+        }
+      ],
       "destination": "https://rankypulse.com/$1",
       "permanent": true
     }
@@ -33,6 +38,10 @@
     {
       "path": "/api/cron/rank-report",
       "schedule": "0 8 * * 1"
+    },
+    {
+      "path": "/api/cron/report-delivery",
+      "schedule": "0 10 * * *"
     }
   ]
 }
