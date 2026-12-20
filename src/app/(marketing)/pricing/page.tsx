@@ -4,7 +4,7 @@ import PricingClientPage from "./PricingClientPage";
 export async function generateMetadata(): Promise<Metadata> {
     const title = "RankyPulse Pricing | SEO Reports for Agencies";
     const description =
-        "Compare free homepage checks, existing access passes and the upcoming Agency Pro reporting pilot.";
+        "Compare free homepage checks, Starter crawls and Agency Pro reports, proposals and lead forms.";
 
     return {
         title: { absolute: title },

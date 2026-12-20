@@ -1,3 +1,4 @@
+import {ledger} from "./checklist";
 import {supabaseAdmin as db} from "@/lib/supabase";
 import {effectivePlan} from "@/lib/plan-access";
 import {getResend} from "@/lib/resend";
@@ -55,8 +56,8 @@ export async function render(j:Job){
  if(!r.ok)throw Error("Scan failed");
  const a=await r.json(),e=a.evidence;
  if(!e?.htmlComplete||!Number.isFinite(a.score)||!Array.isArray(a.issues))throw Error("Incomplete scan");
- const pdf=createAuditPdf({title:"Homepage audit",domain:j.domain,scope:"Homepage HTML and up to five sampled links. Unavailable metrics are excluded.",scannedAt:a.lastScanned,score:a.score,
- evidence:["URL: "+e.pageUrl,"Title: "+(e.title||"Missing"),"Description: "+(e.metaDescription||"Missing"),"Canonical: "+(e.canonical||"Missing"),"H1 count: "+e.h1Count,"Mobile performance: "+(e.performanceScore??"Unavailable"),...(e.links||[]).map((l:{url:string;status:number|null})=>l.url+" - "+(l.status??"Unavailable"))],
+ const pdf=createAuditPdf({title:"Homepage audit",domain:j.domain,scope:"Homepage HTML and up to five sampled links. Unavailable metrics are excluded.",scannedAt:a.lastScanned,score:e.breakdown?.complete?a.score:-1,
+ evidence:[...ledger(e),"Mobile lab LCP (s) "+(e.labLcpSeconds??"Unavailable"),"Mobile lab CLS "+(e.labCls??"Unavailable"),"URL: "+e.pageUrl,"Title: "+(e.title||"Missing"),"Description: "+(e.metaDescription||"Missing"),"Canonical: "+(e.canonical||"Missing"),"H1 count: "+e.h1Count,"Mobile performance: "+(e.performanceScore??"Unavailable"),...(e.links||[]).map((l:{url:string;status:number|null})=>l.url+" - "+(l.status??"Unavailable"))],
  findings:a.issues.map((i:{title:string;description:string;priority:string;affectedPages:string[];howToFix:string[]})=>({title:i.title,detail:i.description,priority:i.priority,pages:i.affectedPages,recommendations:i.howToFix}))},
  {agencyName:j.agency,primaryColor:j.color});
  return Buffer.from(pdf.output("arraybuffer"));

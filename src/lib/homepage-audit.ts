@@ -133,7 +133,7 @@ export function buildAuditData(
   pageUrl = `https://${domain}/`,
   htmlComplete = true
 ) {
-  let score = 100;
+
   const issues: (Omit<AuditIssueData, 'trafficImpact' | 'serpBefore' | 'serpAfter' | 'category'> & { isLocked: boolean })[] = [];
 
   // Performance from PSI
@@ -166,14 +166,12 @@ export function buildAuditData(
   const brokenLinks = linkResults.filter(({ status }) => status === 404 || status === 410);
   const robots = metaTags.filter(t => ['robots','googlebot'].includes(t.name?.toLowerCase())).map(t => t.content?.trim()).filter(Boolean).join(', ');
   if (/(?:^|[\s,])(noindex|none)(?=$|[\s,])/i.test(robots)) {
-    score -= 20;
     issues.push({id:'index-directive',priority:'high',status:'open',isLocked:false,
       title:'Check homepage indexing restrictions',description:'Robots or Googlebot meta directives include '+robots.slice(0,180),
       impact:'A crawler that observes noindex may exclude this page from results.',timeEstimateMinutes:10,
       howToFix:['Confirm this homepage should appear in search. Keep intentional exclusions.','For a public homepage, remove the blocking directive in the CMS and check the X-Robots-Tag header.','Inspect the published URL in Search Console and verify indexing is allowed.']});
   }
   if (htmlComplete && !canonical) {
-    score -= 3;
     issues.push({id:'canonical-review',priority:'low',status:'open',isLocked:false,title:'Review the preferred homepage URL',
       description:'No nonempty canonical link was found in the homepage HTML.',impact:'Duplicate versions may compete for selection.',timeEstimateMinutes:10,
       howToFix:['Check if other versions of '+pageUrl+' serve the same content.','If duplicates exist, point their canonical links to the preferred indexable URL.','Rescan and compare the canonical with the URL selected in Search Console.']});
@@ -181,7 +179,6 @@ export function buildAuditData(
 
   // Build issues
   if (htmlComplete && !hasMeta) {
-    score -= 10;
     issues.push({
       id: 'meta-description',
       priority: 'high',
@@ -201,7 +198,6 @@ export function buildAuditData(
   }
 
   if (htmlComplete && !title) {
-    score -= 10;
     issues.push({
       id: 'missing-title',
       priority: 'high',
@@ -216,7 +212,6 @@ export function buildAuditData(
   }
 
   if (lcpMs !== null && lcpMs > 2500) {
-    score -= 12;
     issues.push({
       id: 'performance',
       priority: 'high',
@@ -237,7 +232,6 @@ export function buildAuditData(
   }
 
   if (htmlComplete && !hasOG) {
-    score -= 5;
     issues.push({
       id: 'og-tags',
       priority: 'medium',
@@ -257,7 +251,6 @@ export function buildAuditData(
   }
 
   if (htmlComplete && !hasSchema) {
-    score -= 5;
     issues.push({
       id: 'schema',
       priority: 'medium',
@@ -277,7 +270,6 @@ export function buildAuditData(
   }
 
   if (htmlComplete && !hasH1) {
-    score -= 6;
     issues.push({
       id: 'missing-h1',
       priority: 'medium',
@@ -351,7 +343,6 @@ export function buildAuditData(
   }
 
   if (brokenLinks.length > 0) {
-    score -= 15;
     issues.push({
       id: 'broken-links',
       priority: 'high',
@@ -370,9 +361,33 @@ export function buildAuditData(
     });
   }
 
+  if(cls!==null && cls>0.1){
+    issues.push({id:'layout-shift',priority:cls>0.25?'high':'medium',status:'open',isLocked:false,
+      title:'Reduce mobile layout shifts',description:'Mobile lab CLS measured '+cls.toFixed(3)+'. Review shifts above 0.10 in repeated tests.',
+      impact:'Unexpected movement can cause visitors to tap the wrong control.',timeEstimateMinutes:30,
+      howToFix:['Record a mobile load in DevTools Performance and inspect Layout Shifts.','Reserve space for images, embeds and banners before they load.','Repeat the mobile test and compare with real-user data when available.']});
+  }
   const rank:Record<string,number>={high:0,medium:1,low:2};
   issues.sort((a,b)=>(rank[a.priority]??3)-(rank[b.priority]??3));
-  const finalScore = Math.max(0, score);
+  const measuredLinks=brokenLinks.length>0 || (linkResults.length>0 && linkResults.every(l=>l.status!==null&&l.status>=200&&l.status<400));
+  const checks:{group:string;label:string;max:number;loss:number|null}[]=[];
+  function check(group:string,label:string,max:number,known:boolean,id:string,loss=max){
+    checks.push({group,label,max,loss:known?(issues.some(i=>i.id===id)?loss:0):null});
+  }
+  check('Technical SEO','Sampled links without 404 or 410',15,measuredLinks,'broken-links');
+  check('Technical SEO','Open Graph title present',5,htmlComplete||hasOG,'og-tags');
+  check('Technical SEO','JSON-LD script present',5,htmlComplete||hasSchema,'schema');
+  check('Content','Title present',10,htmlComplete||!!title,'missing-title');
+  check('Content','Description present',8,htmlComplete||hasMeta,'meta-description');
+  check('Content','Readable main heading',7,htmlComplete||hasH1,'missing-h1');
+  check('Indexing','No blocking robots meta',20,htmlComplete||issues.some(i=>i.id==='index-directive'),'index-directive');
+  check('Indexing','Canonical declared',5,htmlComplete||!!canonical,'canonical-review');
+  check('Performance','Mobile LCP up to 2.5 s',15,lcpMs!==null,'performance',lcpMs!==null&&lcpMs>4000?15:7);
+  check('Performance','Mobile CLS up to 0.10',10,cls!==null,'layout-shift',cls!==null&&cls>0.25?10:5);
+  const points=checks.reduce((n,c)=>n+(c.loss===null?0:c.max-c.loss),0);
+  const measured=checks.reduce((n,c)=>n+(c.loss===null?0:c.max),0);
+  const finalScore=points;
+  const breakdown={checks,points,measured,complete:htmlComplete&&measured===100};
   const lastScanned = new Date().toISOString();
 
   const roadmap = issues.map((issue, index) => ({
@@ -384,7 +399,8 @@ export function buildAuditData(
   return {
     domain,
     score: finalScore,
-    scoreHistory: [{ date: lastScanned, score: finalScore }],
+    scoreComplete:breakdown.complete,
+    scoreHistory: breakdown.complete?[{ date: lastScanned, score: finalScore }]:[],
     lastScanned,
     estimatedTrafficLoss: { min: 0, max: 0 },
     confidence: 'Low',
@@ -400,6 +416,7 @@ export function buildAuditData(
     roadmap,
     competitors: [],
     evidence: {
+      breakdown,
       pageUrl,
       htmlComplete,
       title,

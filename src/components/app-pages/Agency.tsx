@@ -1,6 +1,8 @@
 "use client";
+import {grade,ledger} from "@/lib/checklist";
+import type {HomepageAuditEvidence} from "@/lib/audit-data";
 import {useState,useEffect} from "react";
-type Scan={date:string;domain:string;score:number;e:{title:string;h1Count:number;metaDescription:string;canonical:string;performanceScore:number|null;robots:string;links:unknown[]};issues:{id:string;title:string;priority:string;description:string;howToFix:string[]}[]};
+type Scan={date:string;domain:string;score:number;e:HomepageAuditEvidence;issues:{id:string;title:string;priority:string;description:string;howToFix:string[]}[]};
 type Panel={pro:boolean;key?:string;name?:string;leads:{email:string;domain:string;created:string;id:string}[]};
 async function api(action:string,fields={}){
  const r=await fetch("/api/agency-tools",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...fields})});
@@ -8,7 +10,7 @@ async function api(action:string,fields={}){
 }
 const input="bg-slate-950 text-white rounded-lg p-3 min-w-0 w-full border border-white/15";
 const btn="rounded-lg bg-indigo-600 text-white px-4 py-2 disabled:opacity-50";
-function summary(s:Scan){return [s.domain,new Date(s.date).toLocaleString(),s.score,s.e.title||"Missing",s.e.metaDescription||"Missing",s.e.h1Count,s.e.canonical||"Missing",s.e.robots||"None seen",s.e.performanceScore??"Unavailable",s.e.links.length]}
+function summary(s:Scan){return [s.domain,new Date(s.date).toLocaleString(),grade(s.e),s.e.title||"Missing",s.e.metaDescription||"Missing",s.e.h1Count,s.e.canonical||"Missing",s.e.robots||"None seen",s.e.performanceScore??"Unavailable",s.e.links.length]}
 export default function Agency({domain}:{domain:string}){
  const [panel,set]=useState<Panel>(),[busy,wait]=useState(false),[error,alert]=useState("");
  const [rival,compare]=useState(""),[name,brand]=useState(""),[fee,price]=useState(""),[time,term]=useState("");
@@ -26,7 +28,7 @@ export default function Agency({domain}:{domain:string}){
   if(fresh&&rival.trim())pick(await api("scan",{domain:rival}));
  }
  const gaps=(a:Scan,b:Scan)=>a.issues.filter(i=>!b.issues.some(j=>i.id===j.id)).map(i=>i.title).join(", ")||"None";
- const rows=["Website","Scanned","Checklist / 100","Title","Description","H1 count","Canonical","Robots meta","Mobile lab / 100","Links sampled"];
+ const rows=["Website","Scanned","Checklist","Title","Description","H1 count","Canonical","Robots meta","Mobile lab / 100","Links sampled"];
  const widget="https://rankypulse.com/request-audit?key="+panel?.key;
  return <section className="bg-[#151b27] rounded-2xl p-6 space-y-4 border border-white/10">
  <h2 className="text-xl font-semibold">Agency tools · Pro</h2>
@@ -40,13 +42,13 @@ export default function Agency({domain}:{domain:string}){
  <select aria-label="Comparison baseline" className={input} value={other?.date||""} onChange={e=>pick(history.slice(1).find(x=>x.date===e.target.value))}>
  <option value="">Latest scan only</option>{other&&!past&&<option value={other.date}>{other.domain}</option>}{history.slice(1).map(x=><option key={x.date} value={x.date}>Compare with {new Date(x.date).toLocaleString()}</option>)}</select>
  <table className="w-full table-fixed text-sm break-words"><tbody>{rows.map((l,i)=><tr key={l} className="border-b border-white/10"><th className="py-2 text-left">{l}</th><td>{summary(s)[i]}</td>{other&&<td>{summary(other)[i]}</td>}</tr>)}</tbody></table>
- {other&&<><p>{past?"Score change":"Score difference"} {s.score-other.score} points. Lab availability and sampled links can change the score.</p>
+ {other&&<><p>{past?"Score change":"Score difference"} {s.e.breakdown?.complete&&other.e.breakdown?.complete?(s.score-other.score)+" points":"unavailable for partial or legacy scans"}. Lab availability and sampled links can change the score.</p>
  <p>{past?"New findings":"Only on client homepage"} — {gaps(s,other)}</p><p>{past?"No longer detected":"Only on competitor homepage"} — {gaps(other,s)}</p></>}
  {s.issues.map(i=><details key={i.id}><summary className="cursor-pointer">{i.priority} · {i.title}</summary><p>{i.description}</p><ol className="list-decimal pl-6">{i.howToFix.map(t=><li key={t}>{t}</li>)}</ol></details>)}
  <h3 className="text-lg font-semibold">Client proposal</h3>
  <input className={input} placeholder="Fee and currency" aria-label="Fee" value={fee} onChange={e=>price(e.target.value)}/>
  <input className={input} placeholder="Delivery timeline" aria-label="Timeline" value={time} onChange={e=>term(e.target.value)}/>
- <button className={btn} onClick={()=>edit([name||"SEO services","Homepage proposal for "+s.domain,new Date(s.date).toLocaleDateString(),"Baseline • "+s.score+"/100 on the homepage checklist. "+s.e.links.length+" links sampled.",other?"Compared with "+other.domain+" ("+other.date+"). Findings unique to this scan — "+gaps(s,other):"","Proposed work",...s.issues.slice(0,5).map((i,n)=>(n+1)+". "+i.title+"\n"+i.description+"\n"+i.howToFix.join(" ")),"Verify changes with a fresh homepage audit and provide a before-and-after comparison. Rankings are not guaranteed.","Timeline • "+(time||"To agree"),"Fee • "+(fee||"To agree"),"Please confirm scope and pricing before work begins."].join("\n\n"))}>Generate editable proposal</button>
+ <button className={btn} onClick={()=>edit([name||"SEO services","Homepage proposal for "+s.domain,new Date(s.date).toLocaleDateString(),"Homepage checklist • "+s.e.links.length+" links sampled.",...ledger(s.e),other?"Compared with "+other.domain+" ("+other.date+"). Findings unique to this scan — "+gaps(s,other):"","Proposed work",...s.issues.slice(0,5).map((i,n)=>(n+1)+". "+i.title+"\n"+i.description+"\n"+i.howToFix.join(" ")),"Verify changes with a fresh homepage audit and provide a before-and-after comparison. Rankings are not guaranteed.","Timeline • "+(time||"To agree"),"Fee • "+(fee||"To agree"),"Please confirm scope and pricing before work begins."].join("\n\n"))}>Generate editable proposal</button>
  {proposal&&<><textarea className={input} aria-label="Proposal" rows={12} value={proposal} onChange={e=>edit(e.target.value)}/><button className={btn} onClick={()=>run(async()=>{const {jsPDF}=await import("jspdf");const pdf=new jsPDF();pdf.setFontSize(12);let y=20;for(const line of pdf.splitTextToSize(proposal,170)){if(y>275){pdf.addPage();y=20}pdf.text(line,20,y);y+=6}pdf.save(s.domain+"-proposal.pdf")})}>Download proposal PDF</button></>}
  </>}
  </fieldset>}

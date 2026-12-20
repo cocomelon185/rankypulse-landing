@@ -1,4 +1,5 @@
 export interface HomepageAuditEvidence {
+  breakdown?:{checks:{group:string;label:string;max:number;loss:number|null}[];points:number;measured:number;complete:boolean};
   pageUrl: string;
   htmlComplete: boolean;
   title: string;
