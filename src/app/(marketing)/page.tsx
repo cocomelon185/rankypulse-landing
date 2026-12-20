@@ -75,6 +75,11 @@ export default function HomePage() {
           ].map(([n,title,body])=><article key={n} className="rounded-2xl border border-white/15 bg-white/5 p-6"><span className="text-teal-300">{n}</span><h3 className="my-3 text-xl font-semibold">{title}</h3><p className="text-slate-300">{body}</p></article>)}
           </div><a href="/pricing#demo" className="inline-block rounded-xl bg-indigo-600 px-5 py-3 font-semibold text-white">Try the agency demo</a> <a className="ml-3 inline-block py-3 underline" href="/white-label-seo-audit-report-sample">Brand a sample PDF</a>
         </section>
+        <section className="mx-auto max-w-6xl space-y-3 px-5 pb-12 text-slate-300">
+          <h2 className="text-2xl font-bold text-white">Compare Google search and referral traffic</h2>
+          <p>Optionally connect Search Console or Google Analytics with read-only access. Compare two 28-day periods for search performance or GA4 sessions, including identifiable AI referrals.</p>
+          <a href="/app/integrations" className="underline">Open Google reporting</a> · <a href="/privacy#google-reporting" className="underline">How we use Google data</a>
+        </section>
         <RecentPosts />
         <LandingFooter />
       </div>
