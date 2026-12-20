@@ -3,7 +3,8 @@ import {grade,ledger} from "@/lib/checklist";
 import type {HomepageAuditEvidence} from "@/lib/audit-data";
 import {useState,useEffect} from "react";
 type Scan={date:string;domain:string;score:number;e:HomepageAuditEvidence;issues:{id:string;title:string;priority:string;description:string;howToFix:string[]}[]};
-type Panel={pro:boolean;key?:string;name?:string;leads:{email:string;domain:string;created:string;id:string}[]};
+type Portal={id:string;origin:string;domain:string;expiry:number};
+type Panel={alerts?:boolean;portals:Portal[];pro:boolean;key?:string;name?:string;leads:{email:string;domain:string;created:string;id:string;stage?:string;due?:string}[]};
 async function api(action:string,fields={}){
  const r=await fetch("/api/agency-tools",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...fields})});
  const data=await r.json();if(!r.ok)throw Error(data.error);return data;
@@ -12,6 +13,7 @@ const input="bg-slate-950 text-white rounded-lg p-3 min-w-0 w-full border border
 const btn="rounded-lg bg-indigo-600 text-white px-4 py-2 disabled:opacity-50";
 function summary(s:Scan){return [s.domain,new Date(s.date).toLocaleString(),grade(s.e),s.e.title||"Missing",s.e.metaDescription||"Missing",s.e.h1Count,s.e.canonical||"Missing",s.e.robots||"None seen",s.e.performanceScore??"Unavailable",s.e.links.length]}
 export default function Agency({domain}:{domain:string}){
+ const [host,hostname]=useState(""),[secret,reveal]=useState<{id:string;password:string}>();
  const [panel,set]=useState<Panel>(),[busy,wait]=useState(false),[error,alert]=useState("");
  const [rival,compare]=useState(""),[name,brand]=useState(""),[fee,price]=useState(""),[time,term]=useState("");
  const [history,save]=useState<Scan[]>([]),[other,pick]=useState<Scan>(),[proposal,edit]=useState("");
@@ -51,13 +53,28 @@ export default function Agency({domain}:{domain:string}){
  <button className={btn} onClick={()=>edit([name||"SEO services","Homepage proposal for "+s.domain,new Date(s.date).toLocaleDateString(),"Homepage checklist • "+s.e.links.length+" links sampled.",...ledger(s.e),other?"Compared with "+other.domain+" ("+other.date+"). Findings unique to this scan — "+gaps(s,other):"","Proposed work",...s.issues.slice(0,5).map((i,n)=>(n+1)+". "+i.title+"\n"+i.description+"\n"+i.howToFix.join(" ")),"Verify changes with a fresh homepage audit and provide a before-and-after comparison. Rankings are not guaranteed.","Timeline • "+(time||"To agree"),"Fee • "+(fee||"To agree"),"Please confirm scope and pricing before work begins."].join("\n\n"))}>Generate editable proposal</button>
  {proposal&&<><textarea className={input} aria-label="Proposal" rows={12} value={proposal} onChange={e=>edit(e.target.value)}/><button className={btn} onClick={()=>run(async()=>{const {jsPDF}=await import("jspdf");const pdf=new jsPDF();pdf.setFontSize(12);let y=20;for(const line of pdf.splitTextToSize(proposal,170)){if(y>275){pdf.addPage();y=20}pdf.text(line,20,y);y+=6}pdf.save(s.domain+"-proposal.pdf")})}>Download proposal PDF</button></>}
  </>}
+ <hr className="border-white/15"/><h3 className="font-semibold text-lg">Client portals · 30 days</h3>
+ <p>Give one client access to the last six saved homepage comparisons for the website entered above, including future snapshots. Run Scan and compare to update the portal. Use the agency name above.</p>
+ <input className={input} placeholder="Optional agency host, e.g. reports.example.com" aria-label="Agency host" value={host} onChange={e=>hostname(e.target.value)}/>
+ <button className={btn} onClick={()=>run(async()=>{reveal(await api("portal",{name,domain,host}));await refresh()})}>Create protected portal</button>
+ {secret&&<p role="status" className="break-all">Save this password now and send it separately · {secret.password} <button className="underline" onClick={()=>reveal(undefined)}>Hide password</button></p>}
+ {panel.portals?.map(p=><div className="space-y-2 border-t border-white/15 pt-3 break-all" key={p.id}>
+ <p>{p.domain} · expires {new Date(p.expiry).toLocaleDateString()}</p>
+ <a className="underline" target="_blank" rel="noopener" href={"/client-space?id="+p.id}>Open portal {p.id.slice(-6)}</a>
+ {p.origin&&<p>For {p.origin}, <a className="underline" download={"reports-"+p.id.slice(-6)+".html"} href={"/client-space?id="+p.id}>download the portal HTML</a> and publish it on that HTTPS host. The password is not in the file.</p>}
+ <button className="underline" onClick={()=>run(async()=>{await api("revokePortal",{id:p.id});reveal(undefined);await refresh()})}>Revoke portal</button></div>)}
  </fieldset>}
  {panel&&(panel.pro||panel.key||panel.leads.length>0)&&<fieldset disabled={busy} className="space-y-3 min-w-0"><h3 className="text-lg font-semibold">Lead widget</h3>
- {panel.key?<><p>Paste this HTML into your website. Visitors confirm contact consent on a separate page for {panel.name}.</p>
+ {panel.key?<>{panel.pro&&<label className="block"><input type="checkbox" checked={!!panel.alerts} onChange={e=>run(async()=>{await api("alerts",{enabled:e.target.checked});await refresh()})}/> Email my account when a new inquiry arrives</label>}<p>Paste this HTML into your website. Visitors confirm contact consent on a separate page for {panel.name}.</p>
  <textarea readOnly aria-label="Widget HTML" className={input} rows={4} value={'<form action="https://rankypulse.com/request-audit" target="_blank" rel="noopener"><input type="hidden" name="key" value="'+panel.key+'"><input name="domain" placeholder="example.com" aria-label="Website" required><button>Get a free SEO audit</button></form>'}/>
  <a className="underline mr-4" href={widget} target="_blank" rel="noopener">Preview form</a><button onClick={()=>run(async()=>{await api("disable");await refresh()})}>Disable widget</button></>:panel.pro&&<button className={btn} onClick={()=>run(async()=>{await api("enable",{name});await refresh()})}>Create widget with agency name</button>}
  <p>Inquiries · {panel.leads.length}/100 · Self-reported emails</p>
- {panel.leads.map(l=><p className="break-all" key={l.id}>{new Date(l.created).toLocaleDateString()} · {l.domain} · {l.email} <button className="underline" onClick={()=>{if(confirm("Delete this inquiry?"))run(async()=>{await api("delete",{id:l.id});await refresh()})}}>Delete</button></p>)}</fieldset>}
+ {panel.leads.some(l=>!l.stage||l.stage==="New")&&<p role="status" className="text-teal-300">New inquiries · {panel.leads.filter(l=>!l.stage||l.stage==="New").length}</p>}
+ <button className="underline" onClick={()=>run(refresh)}>Refresh inbox</button>
+ {panel.leads.map(l=><p className="break-all" key={l.id}>{new Date(l.created).toLocaleDateString()} · {l.domain} · {l.email} <select className={input} aria-label="Lead stage" value={l.stage||"New"} onChange={e=>run(async()=>{await api("follow",{id:l.id,stage:e.target.value,due:l.due||""});await refresh()})}>{["New","Contacted","Qualified","Won","Closed"].map(x=><option key={x}>{x}</option>)}</select>
+ <label>Follow up <input type="date" className={input} value={l.due||""} onChange={e=>run(async()=>{await api("follow",{id:l.id,stage:l.stage||"New",due:e.target.value});await refresh()})}/></label>
+ {l.due&&l.due<=new Date().toISOString().slice(0,10)&&!["Closed","Won"].includes(l.stage||"")&&<strong className="text-amber-300">Follow-up due · </strong>}
+ <button className="underline" onClick={()=>{if(confirm("Delete this inquiry?"))run(async()=>{await api("delete",{id:l.id});await refresh()})}}>Delete</button></p>)}</fieldset>}
  {busy&&<p role="status">Working… A comparison can take a minute.</p>}{error&&<p role="alert">{error}</p>}
  </section>
 }

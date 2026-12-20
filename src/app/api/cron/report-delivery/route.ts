@@ -14,6 +14,7 @@ export async function GET(req:Request){
  if(!period)return;
  const history=await read("history/"+file);
  if(history?.created===j.created&&history.last===period)return;
+ if(history?.created===j.created&&history.baseline)j.baseline=history.baseline;
  if(await deliver(j,period)){
   sent++;
   const current=await read(path);

@@ -31,7 +31,7 @@ export function Delivery({domain}:{domain:string}){
  }
  const btn="rounded-lg bg-indigo-600 text-white px-4 py-2 disabled:opacity-50";
  return <section className="space-y-4 rounded-2xl border border-white/10 p-6 bg-[#151b27]">
- <h2 className="font-semibold text-xl">Private reports and delivery</h2>
+ <h2 className="font-semibold text-xl">Private reports and delivery</h2><p className="text-sm text-slate-300">Monthly schedules capture a baseline now and compare findings on the first of each month, while Pro is active. One schedule per account. Saving replaces the previous schedule.</p>
  <p>PDFs go to your account email. Each delivery uses a fresh homepage scan.</p>
  {state&&!state.pro&&<><p>Pro includes private links and recurring emails. Try a free RankyPulse sample.</p><button disabled={busy} className={btn} onClick={()=>act("sample")}>Email me a sample PDF</button></>}
  {state?.pro&&<>

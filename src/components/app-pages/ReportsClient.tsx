@@ -1,4 +1,5 @@
 "use client";
+import {Advanced} from "./Advanced";
 import {useState,useEffect} from "react";
 import Agency from "./Agency";
 import {Delivery} from "./Delivery";
@@ -36,7 +37,7 @@ export function ReportsClient(){
  <p>With Pro, choose Report branding on the completed report, then download or share the PDF. On desktop, attach the download to your client email.</p>
  <div className="flex flex-wrap gap-5"><Link className={link} href="/white-label-seo-audit-report-sample">Customize a sample PDF</Link><Link className={link} href="/pricing">View pricing</Link></div>
  </section>
- <Agency domain={domain}/><Delivery domain={domain}/>
+ <Advanced key={domain} domain={domain}/><Agency domain={domain}/><Delivery domain={domain}/>
  <section className="space-y-4"><h2 className="text-xl font-semibold">Crawl projects {projects&&"("+projects.length+")"}</h2>
  {failed?<p role="alert">Projects could not be loaded. Reload to retry.</p>:!projects?<p>Loading projects…</p>:projects.length===0?<p>No crawl projects yet. You can run a homepage report above without creating one.</p>:projects.map(p=><div key={p.domain} className="border-b border-white/10 py-3 flex flex-wrap justify-between gap-3"><div className="break-all">{p.domain}<p className="text-sm text-slate-400">{p.pagesCrawled} pages crawled · {p.status}</p></div><Link className={link} href={"/report/"+encodeURIComponent(p.domain)}>Open homepage report</Link></div>)}
  <Link className={link} href="/app/audit">Manage full-site audits</Link></section></main>

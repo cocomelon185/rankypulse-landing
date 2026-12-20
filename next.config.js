@@ -58,6 +58,13 @@ module.exports = {
           },
         ],
       },
+      {
+        source: "/google-reports",
+        headers:[
+         {key:"Content-Security-Policy",value:"default-src 'none'; script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; connect-src 'self' https://accounts.google.com https://www.googleapis.com https://analyticsdata.googleapis.com; frame-src https://accounts.google.com; frame-ancestors 'none'"},
+         {key:"Cross-Origin-Opener-Policy",value:"same-origin-allow-popups"}
+        ]
+      },
     ];
   },
 
