@@ -244,8 +244,8 @@ export function AuditDomainClient({ domain: rawDomain }: { domain: string }) {
             />
           </div>
 
-          {/* Continue Fix CTA — authenticated users only */}
-          {isAuthenticated && (
+          {auditData.issues.length === 0 && auditData.evidence.htmlComplete && <p className="rounded-xl border border-emerald-500/30 p-4">No issues found in the completed homepage checks. Other pages and unavailable measurements still need review. <a className="underline" href="/app/audit">Explore a full-site audit</a></p>}
+          {isAuthenticated && auditData.issues.length > 0 && (
             <div className="flex items-center justify-between rounded-2xl border border-indigo-500/20 bg-indigo-500/5 px-6 py-4">
               <div>
                 <p className="font-semibold text-white text-sm">Ready to fix these issues?</p>

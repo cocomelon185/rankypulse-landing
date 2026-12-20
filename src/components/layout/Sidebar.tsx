@@ -136,31 +136,21 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
 
 // ── Pro Plan Footer ───────────────────────────────────────────────────────────
 function ProPlanBlock({ onUpgrade }: { onUpgrade: () => void }) {
-  return (
-    <div className="px-4 pb-5 pt-3 border-t" style={{ borderColor: "#1E2940" }}>
-      <div className="flex items-center gap-2 mb-2">
-        <Crown size={14} style={{ color: "#FF642D" }} />
-        <span className="text-sm font-bold text-[#FF642D]">Pro Plan</span>
-        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full ml-auto" style={{ background: "rgba(0,200,83,0.15)", color: "#00C853" }}>
-          Active
-        </span>
-      </div>
-      <p className="text-[11px] mb-1.5" style={{ color: "#4A5568" }}>3 of 5 projects used</p>
-      <div className="h-1.5 w-full rounded-full overflow-hidden mb-3" style={{ background: "#1E2940" }}>
-        <div
-          className="h-full rounded-full"
-          style={{ width: "60%", background: "linear-gradient(90deg, #FF642D, #FF8C5A)" }}
-        />
-      </div>
-      <button
-        onClick={onUpgrade}
-        className="w-full py-2.5 rounded-lg text-sm font-bold text-white transition-all hover:opacity-90 active:scale-[0.98]"
-        style={{ background: "linear-gradient(135deg, #FF642D, #E8541F)" }}
-      >
-        Upgrade to Business
-      </button>
-    </div>
-  );
+  const [label,setLabel]=useState("Checking access…");
+  useEffect(()=>{
+    let active=true;
+    const refresh=()=>fetch("/api/user/plan",{cache:"no-store"}).then(async r=>{
+      if(!r.ok) throw Error();
+      const d=await r.json();
+      if(active) setLabel(d.accountUnavailable?"Access unavailable":d.adminAccess?"Admin access":d.plan==="pro"?"Pro access":d.plan==="starter"?"Starter access":"Free access");
+    }).catch(()=>{if(active)setLabel("Access unavailable")});
+    refresh();window.addEventListener("focus",refresh);
+    return ()=>{active=false;window.removeEventListener("focus",refresh)};
+  },[]);
+  return <div className="m-3 rounded-xl border border-white/10 p-4 text-sm text-white">
+    <Link href="/app/settings" className="block font-semibold">{label} · Account</Link>
+    <button className="mt-2 text-orange-300" onClick={onUpgrade}>View pricing</button>
+  </div>
 }
 
 // ── Dynamic badge hook ────────────────────────────────────────────────────────

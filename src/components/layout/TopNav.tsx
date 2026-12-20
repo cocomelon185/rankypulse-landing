@@ -60,8 +60,8 @@ export function TopNav({ onMenuClick }: { onMenuClick?: () => void } = {}) {
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
 
-  const displayName = session?.user?.name || "John Doe";
-  const displayRole = (session?.user as any)?.role === "admin" ? "Admin" : "Founder";
+  const displayName = session?.user?.name || "Your account";
+  const displayRole = (session?.user as any)?.role === "admin" ? "Admin" : "Member";
   const initials = displayName.slice(0, 2).toUpperCase();
   const isAdmin = (session?.user as any)?.role === "admin";
 
