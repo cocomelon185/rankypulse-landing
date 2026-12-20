@@ -60,7 +60,7 @@ export async function GET(req: NextRequest) {
     .toLowerCase()
     .trim();
 
-  if (!cleanDomain || !cleanDomain.includes('.') || cleanDomain.length > 253) {
+  if (!cleanDomain || ! /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(cleanDomain) || cleanDomain.length > 253) {
     return NextResponse.json({ error: 'Invalid domain' }, { status: 400 });
   }
 
