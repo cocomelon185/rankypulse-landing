@@ -1,3 +1,5 @@
+import {baseline} from "@/lib/progress";
+import {measure} from "@/lib/report-delivery";
 import {getServerSession} from "next-auth";
 import {authOptions} from "@/lib/auth";
 import {account,deliver,digest,list,openLink,publish,read,remove,save,validDomain,type Job} from "@/lib/report-delivery";
@@ -39,7 +41,7 @@ export async function POST(req:Request){
    if((await list(folder)).length>=20)return fail("Revoke an older link before creating more.");
    return Response.json(await publish(job));
   }
-  if(b.action==="schedule"){await save(schedule,job,true);return Response.json({ok:true})}
+  if(b.action==="schedule"){if(job.frequency==="monthly")job.baseline=baseline(await measure(job));await save(schedule,job,true);return Response.json({ok:true})}
   if(sample||b.action==="send"){
    const period=(sample?"sample-":"manual-")+new Date().toISOString().slice(0,10);
    if(!await deliver(job,period,sample))return fail("Access expired.",403);
