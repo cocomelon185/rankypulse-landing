@@ -152,19 +152,32 @@ export function buildAuditData(
 
   const markup = visibleMarkup(html);
   const metaTags = Array.from(markup.matchAll(/<meta\b[^>]*>/gi), ([tag]) => readAttributes(tag));
-  const metaDesc = metaTags.find((tag) => tag.name?.toLowerCase() === 'description')?.content?.trim() ?? '';
+  const metaDesc = metaTags.find((tag) => tag.name?.toLowerCase() === 'description' && tag.content?.trim())?.content?.trim() ?? '';
   const hasMeta = Boolean(metaDesc);
   const canonical = Array.from(markup.matchAll(/<link\b[^>]*>/gi), ([tag]) => readAttributes(tag))
     .find((tag) => tag.rel?.toLowerCase().split(/\s+/).includes('canonical'))?.href?.trim() ?? '';
   const title = markup.match(/<title(?:\s[^>]*)?>([^<]*)<\/title>/i)?.[1]?.trim() ?? '';
   const pageTitle = title || domain;
   const h1Count = Array.from(markup.matchAll(/<h1[\s>]/gi)).length;
-  const hasH1 = h1Count > 0;
+  const hasH1 = Array.from(markup.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1\s*>/gi)).some(m=>m[1].replace(/<[^>]+>|&nbsp;/gi,'').trim() || /<img\b[^>]+\balt=["'][^"']+/i.test(m[1]));
   const hasOG = metaTags.some((tag) => tag.property?.toLowerCase() === 'og:title' && tag.content?.trim());
   const hasSchema = Array.from(html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<script\b[^>]*>/gi))
     .some(([tag]) => readAttributes(tag).type?.toLowerCase() === 'application/ld+json');
   const brokenLinks = linkResults.filter(({ status }) => status === 404 || status === 410);
-  const robots = metaTags.find((tag) => tag.name?.toLowerCase() === 'robots')?.content?.trim() ?? '';
+  const robots = metaTags.filter(t => ['robots','googlebot'].includes(t.name?.toLowerCase())).map(t => t.content?.trim()).filter(Boolean).join(', ');
+  if (/(?:^|[\s,])(noindex|none)(?=$|[\s,])/i.test(robots)) {
+    score -= 20;
+    issues.push({id:'index-directive',priority:'high',status:'open',isLocked:false,
+      title:'Check homepage indexing restrictions',description:'Robots or Googlebot meta directives include '+robots.slice(0,180),
+      impact:'A crawler that observes noindex may exclude this page from results.',timeEstimateMinutes:10,
+      howToFix:['Confirm this homepage should appear in search. Keep intentional exclusions.','For a public homepage, remove the blocking directive in the CMS and check the X-Robots-Tag header.','Inspect the published URL in Search Console and verify indexing is allowed.']});
+  }
+  if (htmlComplete && !canonical) {
+    score -= 3;
+    issues.push({id:'canonical-review',priority:'low',status:'open',isLocked:false,title:'Review the preferred homepage URL',
+      description:'No nonempty canonical link was found in the homepage HTML.',impact:'Duplicate versions may compete for selection.',timeEstimateMinutes:10,
+      howToFix:['Check if other versions of '+pageUrl+' serve the same content.','If duplicates exist, point their canonical links to the preferred indexable URL.','Rescan and compare the canonical with the URL selected in Search Console.']});
+  }
 
   // Build issues
   if (htmlComplete && !hasMeta) {
@@ -269,12 +282,12 @@ export function buildAuditData(
       id: 'missing-h1',
       priority: 'medium',
       status: 'open',
-      title: 'No H1 heading found on homepage',
-      description: 'The fetched homepage HTML contained no h1 element.',
+      title: 'No readable H1 heading found on homepage',
+      description: 'The fetched homepage HTML contained no readable H1 text or image alt text.',
       impact: 'A clear main heading makes the page easier to navigate.',
       timeEstimateMinutes: 5,
       howToFix: [
-        'Add exactly one <h1> tag to your homepage',
+        'Give the main heading a clear label that describes this page',
         'Include your primary target keyword naturally in the H1 text',
         'Keep it under 70 characters for clean rendering',
         'Make it descriptive of the value visitors get',
@@ -285,8 +298,7 @@ export function buildAuditData(
   }
 
 
-  if (h1Count > 1) {
-    score -= 5;
+  if (hasH1 && h1Count > 1) {
     issues.push({
       id: 'duplicate-h1',
       priority: 'medium',
@@ -305,17 +317,16 @@ export function buildAuditData(
   }
 
   if (title && (title.length > 60 || title.length < 30)) {
-    score -= 5;
     issues.push({
       id: 'title-length',
       priority: 'low',
       status: 'open',
       title: `Review title length (${title.length} characters)`,
       description: `This title falls outside the checklist’s suggested range. Review readability and whether it accurately describes the page.`,
-      impact: 'Lower click-through rates from search results',
+      impact: 'Long titles can be truncated. A short title can still be clear.',
       timeEstimateMinutes: 5,
       howToFix: [
-        'Rewrite your title to be 30-60 characters',
+        'Check the search preview and trim repeated wording only if needed',
         'Put primary keyword near the beginning',
       ],
       isLocked: false,
@@ -323,7 +334,6 @@ export function buildAuditData(
   }
 
   if (metaDesc.length > 0 && (metaDesc.length < 70 || metaDesc.length > 160)) {
-    score -= 5;
     issues.push({
       id: 'meta-desc-length',
       priority: 'low',
@@ -333,7 +343,7 @@ export function buildAuditData(
       impact: 'Missed opportunity to stand out in search results',
       timeEstimateMinutes: 5,
       howToFix: [
-        'Rewrite your meta description to 70-160 characters',
+        'Lead with the specific benefit and remove repeated wording',
         'Include a clear call-to-action',
       ],
       isLocked: false,
@@ -360,6 +370,8 @@ export function buildAuditData(
     });
   }
 
+  const rank:Record<string,number>={high:0,medium:1,low:2};
+  issues.sort((a,b)=>(rank[a.priority]??3)-(rank[b.priority]??3));
   const finalScore = Math.max(0, score);
   const lastScanned = new Date().toISOString();
 
