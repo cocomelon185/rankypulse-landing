@@ -46,13 +46,22 @@ export function ExportPdfButton({ audit }: { audit: PdfAudit }) {
 
   const buttonClass = "rounded-lg border border-white/20 px-4 py-2 text-sm text-white disabled:opacity-60";
 
-  async function exportPdf() {
+  async function exportPdf(share=false) {
     setExporting(true);
     setMessage("");
     try {
       const { createAuditPdf } = await import("@/lib/export-pdf");
-      createAuditPdf(audit, branding).save(`SEO_Audit_${audit.domain.replace(/[^a-z0-9-]/gi, "_")}.pdf`);
-      setMessage("PDF generated.");
+      const doc=createAuditPdf(audit, branding);
+      const filename="SEO_Audit_"+audit.domain.replace(/[^a-z0-9-]/gi,"_")+".pdf";
+      if(share){
+        const files=[new File([doc.output("blob")],filename,{type:"application/pdf"})];
+        if(navigator.share && navigator.canShare?.({files})){
+          try{await navigator.share({files,title:"SEO audit for "+audit.domain});setMessage("PDF handed to the share app.");return}
+          catch(e){if(e instanceof Error && e.name==="AbortError"){setMessage("Sharing cancelled.");return}}
+        }
+      }
+      doc.save(filename);
+      setMessage(share?"File sharing unavailable. Download started. Attach the PDF to your email.":"PDF download started.");
     } catch {
       setMessage("Could not generate the PDF. Check the logo and try again.");
     } finally {
@@ -66,6 +75,7 @@ export function ExportPdfButton({ audit }: { audit: PdfAudit }) {
       <button type="button" className={buttonClass} disabled={exporting} onClick={() => void exportPdf()}>
         {exporting ? "Generating PDF…" : "Export PDF"}
       </button>
+      <button type="button" className={buttonClass} disabled={exporting} onClick={()=>void exportPdf(true)}>Share PDF</button>
       <span role="status" className="text-sm text-gray-300">{message}</span>
       {showBranding && <ReportBrandingModal onClose={() => setShowBranding(false)} />}
     </div>

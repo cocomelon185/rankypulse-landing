@@ -20,12 +20,12 @@ export async function GET() {
 
   const { data, error } = await supabaseAdmin
     .from("users")
-    .select("plan, plan_started_at, plan_expires_at")
+    .select("name, plan, plan_started_at, plan_expires_at")
     .eq("id", session.user.id)
     .single();
 
   if (error || !data) {
-    return NextResponse.json({ plan: "free", keywordsUsed: 0, keywordCap: 10 });
+    return NextResponse.json({ accountUnavailable: true, plan: "free", keywordsUsed: 0, keywordCap: 10 });
   }
 
   // Admin users get full "pro" access regardless of DB plan
@@ -40,7 +40,7 @@ export async function GET() {
     .eq("user_id", session.user.id);
 
   return NextResponse.json({
-    plan,
+    plan, adminAccess: isAdmin, profileName: data.name,
     planStartedAt: data.plan_started_at,
     planExpiresAt: data.plan_expires_at,
     keywordsUsed: keywordsUsed ?? 0,

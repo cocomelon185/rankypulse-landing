@@ -9,14 +9,14 @@ import { useEffect, useState } from "react";
 export function AgencyPilot({ placement = "homepage" }: { placement?: "homepage" | "pricing" | "agency" | "freelancer" }) {
   const [error, setError] = useState(false);
   const { status } = useSession();
-  const [available,setAvailable] = useState(false);
+  const [available,setAvailable] = useState<boolean|null>(null);
   const [subscription,setSubscription] = useState("none");
   const [busy,setBusy] = useState(false);
   const [contact,setContact] = useState("");
   const [billingMessage,setBillingMessage] = useState("");
   useEffect(() => {
     let active=true;
-    fetch("/api/agency-pilot",{cache:"no-store"}).then(r=>r.json()).then(d=>{if(active)setAvailable(d.available===true)}).catch(()=>{});
+    fetch("/api/agency-pilot",{cache:"no-store"}).then(r=>r.json()).then(d=>{if(active)setAvailable(d.available===true)}).catch(()=>{if(active)setAvailable(false)});
     if(status==="authenticated") fetch("/api/agency-pilot",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"status"})}).then(r=>r.json()).then(d=>{if(active&&d.status)setSubscription(d.status)}).catch(()=>{});
     return ()=>{active=false};
   },[status]);
@@ -60,10 +60,11 @@ export function AgencyPilot({ placement = "homepage" }: { placement?: "homepage"
         <div className="flex flex-col justify-center rounded-2xl border border-white/10 bg-[#0e1220] p-6">
           <p className="text-sm font-semibold text-indigo-300">Agency Pro pilot</p>
           <p className="mt-3 text-4xl font-bold">$39 <span className="text-base font-normal text-slate-400">/ 30 days</span></p>
-          {available ? <>
+          <p className="mt-3 text-sm text-slate-300">Branded homepage PDF reports and full-site crawls of up to 1,000 pages per crawl. Share a PDF file or attach it to your email.</p>
+          {available===null ? <p role="status">Checking checkout availability…</p> : available ? <>
             <p className="mt-3 text-sm leading-relaxed text-slate-300">One payment of USD 39 for 30 days. No automatic renewal. Paid access begins after payment confirmation.</p>
-            {status!=="authenticated" ? <Link href="/auth/signin?callbackUrl=%2Fpricing" className="mt-6 rounded-xl bg-indigo-500 px-4 py-3 text-center font-semibold">Sign in to buy the pilot</Link> : subscription==="none" || subscription==="pilot_created" ? <>{subscription==="none" && <label className="mt-4 text-sm text-slate-200">Phone number with country code<input type="tel" autoComplete="tel" value={contact} onChange={e=>setContact(e.target.value)} placeholder="+1 555 123 4567" className="mt-2 w-full rounded-lg border border-white/20 bg-slate-900 px-3 py-2 text-white" /><span className="mt-2 block text-xs text-slate-400">Your account email and phone are shared with Razorpay to create the USD payment link, not for marketing.</span></label>}<button type="button" disabled={busy || (subscription==="none" && !/^\+[1-9]\d{6,14}$/.test(contact.trim().replace(/[\s()-]/g,"")))} onClick={()=>void billing("start")} className="mt-4 rounded-xl bg-indigo-500 px-4 py-3 font-semibold disabled:opacity-50">{busy?"Opening checkout…":"Buy 30-day access"}</button></> : <p className="mt-4 text-sm">Pilot status: {subscription.replaceAll("_"," ")}</p>}
-          </> : <><p className="mt-3 text-sm leading-relaxed text-slate-300">USD 39 for 30 days, no automatic renewal. Checkout is not yet available. Request access without paying.</p>
+            {status!=="authenticated" ? <Link href="/auth/signin?callbackUrl=%2Fpricing" className="mt-6 rounded-xl bg-indigo-500 px-4 py-3 text-center font-semibold">Sign in to buy the pilot</Link> : subscription==="none" || subscription==="pilot_created" ? <>{subscription==="none" && <label className="mt-4 text-sm text-slate-200">Phone number with country code<input type="tel" autoComplete="tel" value={contact} onChange={e=>setContact(e.target.value)} placeholder="+1 555 123 4567" className="mt-2 w-full rounded-lg border border-white/20 bg-slate-900 px-3 py-2 text-white" /><span className="mt-2 block text-xs text-slate-400">Your account email and phone are shared with Razorpay to create the USD payment link, not for marketing.</span></label>}<button type="button" disabled={busy || (subscription==="none" && !/^\+[1-9]\d{6,14}$/.test(contact.trim().replace(/[\s()-]/g,"")))} onClick={()=>void billing("start")} className="mt-4 rounded-xl bg-indigo-500 px-4 py-3 font-semibold disabled:opacity-50">{busy?"Opening checkout…":subscription==="pilot_created"?"Resume checkout":"Buy 30-day access"}</button></> : <p className="mt-4 text-sm">Pilot status: {subscription.replaceAll("_"," ")}</p>}
+          </> : <><p className="mt-3 text-sm leading-relaxed text-slate-300">USD 39 for 30 days, no automatic renewal. Checkout could not be confirmed. Refresh or request assistance.</p>
             <a onClick={() => track("agency_pilot_interest_click", { placement })} href="mailto:support@rankypulse.com?subject=RankyPulse%20Agency%20Pro%20pilot&body=Hello%20RankyPulse%2C%0A%0AI%20would%20like%20to%20try%20the%20agency%20reporting%20pilot.%0A%0AAgency%20name%3A%20%0AWebsite%20(optional)%3A%20%0AApproximate%20monthly%20client%20audits%3A%20%0AWhat%20I%20need%20from%20my%20reports%3A%20%0A%0AThank%20you." className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl border border-indigo-400/50 px-4 py-3 font-semibold text-indigo-200 hover:bg-indigo-500/10">Request pilot access <ArrowRight size={16} /></a>{status==="unauthenticated" && <Link href="/auth/signup?callbackUrl=%2Fpricing" onClick={() => track("agency_account_signup_click",{placement})} className="mt-4 text-center text-sm text-indigo-200 underline underline-offset-4">Create a free account</Link>}</>}
           {billingMessage && <p role="status" className="mt-3 text-sm text-slate-200">{billingMessage}</p>}
           <Link href="/audit" className="mt-4 text-center text-sm text-slate-300 underline underline-offset-4">Try a free homepage check</Link>
