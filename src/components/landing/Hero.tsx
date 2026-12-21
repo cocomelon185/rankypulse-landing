@@ -14,9 +14,9 @@ export function Hero(){
  <button className="rounded-xl bg-indigo-600 p-3 font-semibold text-white">Run free SEO audit</button></form>
  {error&&<p role="alert">{error}</p>}<p className="mt-3 text-sm text-slate-400">No signup required · Homepage HTML and up to five internal links</p>
  <div className="mt-7 border-t border-white/15 pt-5"><p className="text-sm font-semibold text-teal-300">FOR AGENCIES</p>
- <a href="/white-label-seo-audit-report-sample" onClick={()=>track("agency_preview_click",{placement:"home"})} className="mt-3 inline-block rounded-xl bg-teal-300 px-5 py-3 font-bold text-slate-950 hover:bg-teal-200">Create a free branded sample PDF →</a>
- <p className="mt-3 text-sm text-slate-300">Try your name and colors on a sample audit. No signup.</p>
- <a href="/pricing#demo" onClick={()=>track("agency_demo_click",{placement:"home"})} className="mt-3 inline-block text-sm text-indigo-200 underline">Try the agency demo</a><span className="ml-2 text-sm text-slate-300">Pro · $39 once for 30 days</span></div></div>
+ <a href="/free-branded-report" onClick={()=>track("agency_preview_click",{placement:"home"})} className="mt-3 inline-block rounded-xl bg-teal-300 px-5 py-3 font-bold text-slate-950 hover:bg-teal-200">Create your first branded report free →</a>
+ <p className="mt-3 text-sm text-slate-300">Use a real homepage, your agency name and your color. One per account. No card.</p>
+ <a href="/pricing#watch" onClick={()=>track("agency_demo_click",{placement:"home"})} className="mt-3 inline-block text-sm text-indigo-200 underline">Watch the 60-second demo</a><span className="ml-2 text-sm text-slate-300">Pro · $39 once for 30 days</span></div></div>
  <aside className="rounded-3xl border border-indigo-300/20 bg-gradient-to-br from-indigo-950 to-slate-950 p-7 text-white">
  <p className="text-sm text-indigo-200">SCAN COVERAGE</p><h2 className="my-4 text-2xl font-semibold">What gets checked?</h2>
  {["Link responses and metadata","Page title, description and main heading","Robots directives and canonical URL","Mobile loading and layout stability"].map((x,i)=><p className="flex gap-3 border-t border-white/15 py-3" key={x}><span className="text-teal-300">0{i+1}</span>{x}</p>)}

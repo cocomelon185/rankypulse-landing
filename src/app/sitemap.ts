@@ -14,7 +14,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   return [
     { url: `${BASE}/audit-methodology`, changeFrequency: "monthly", priority: 0.7 },
-    // Core pages
+    {url:BASE+"/free-branded-report",changeFrequency:"monthly",priority:0.8},
+    {url:BASE+"/compare/rankypulse-vs-seoptimer",changeFrequency:"monthly",priority:0.8},
+    {url:BASE+"/compare/rankypulse-vs-seobility",changeFrequency:"monthly",priority:0.8},
     { url: `${BASE}/`, changeFrequency: "weekly", priority: 1.0 },
     { url: `${BASE}/audit`, changeFrequency: "weekly", priority: 0.9 },
     { url: `${BASE}/pricing`, changeFrequency: "monthly", priority: 0.8 },

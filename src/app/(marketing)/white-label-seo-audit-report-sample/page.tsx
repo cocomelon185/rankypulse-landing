@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return <div className="min-h-screen bg-white text-slate-900"><Navbar/><main className="mx-auto max-w-5xl px-5 py-12 sm:px-8 lg:py-20">
-    <header className="max-w-3xl"><h1 className="text-4xl font-bold tracking-tight sm:text-5xl">White-label SEO audit report sample PDF</h1><p className="mt-5 text-lg text-slate-600">See how a website review can be presented under your own agency name. This free sample includes recorded observations and a historical pricing finding from RankyPulse, not a fabricated client success story.</p></header>
+    <header className="max-w-3xl"><h1 className="text-4xl font-bold tracking-tight sm:text-5xl">White-label SEO audit report sample PDF</h1><p className="mt-5 text-lg text-slate-600">See how a website review can be presented under your own agency name. This free sample includes recorded observations and a historical pricing finding from RankyPulse, not a fabricated client success story.</p><a className="mt-5 inline-block rounded-xl bg-indigo-700 px-5 py-3 font-semibold text-white" href="/free-branded-report">Use a real client homepage free · One PDF per account</a></header>
     <div className="mt-9"><AgencySamplePreview placement="sample"/></div>
     <section className="mt-14"><h2 className="text-3xl font-bold">Inside the report</h2><div className="mt-5 grid gap-4 sm:grid-cols-2">{[
       ["Scope and limitations","The sample records one fetched homepage and five sampled internal links. It is not a full technical audit."],

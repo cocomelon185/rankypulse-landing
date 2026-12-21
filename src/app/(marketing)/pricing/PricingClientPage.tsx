@@ -30,10 +30,10 @@ export default function PricingClientPage() {
         <div className="mt-6 grid gap-4 md:grid-cols-3">
           <article className="rounded-2xl border border-white/10 bg-[#151924] p-6">
             <h3 className="text-xl font-bold">Free homepage check</h3><p className="my-4 text-3xl font-bold">$0</p>
-            <p className="mb-6 text-sm text-slate-300">No signup for homepage checks. With a free account, crawl up to 50 pages per run.</p>
-            <Link href="/audit" className="text-indigo-300 underline">Run a free check</Link>
+            <p className="mb-6 text-sm text-slate-300">No signup for homepage checks. With a free account, crawl up to 50 pages per run and create one branded homepage PDF.</p>
+            <Link href="/audit" className="text-indigo-300 underline">Run a free check</Link><Link className="mt-3 block text-teal-300 underline" href="/free-branded-report">Create my free branded PDF</Link>
           </article>
-          {([{ plan: "Starter", slug: "starter", usd: "$9", inr: "₹999", detail: "Crawl up to 100 reachable pages per run. Agency branding, proposals and lead forms require Pro." }] as const).map(p =>
+          {([{ plan: "Starter", slug: "starter", usd: "$9", inr: "₹999", detail: "Crawl up to 100 reachable pages per run. Additional branded PDFs, proposals and lead forms require Pro." }] as const).map(p =>
             <article className="rounded-2xl border border-white/10 bg-[#151924] p-6" key={p.slug}>
               <h3 className="text-xl font-bold">{p.plan} pass</h3><p className="my-4 text-3xl font-bold">{currency === "USD" ? p.usd : p.inr}</p>
               <p className="text-sm text-slate-300">One payment for 31 days of access.</p><p className="mb-6 mt-2 text-sm text-slate-400">{p.detail}</p>
@@ -45,6 +45,11 @@ export default function PricingClientPage() {
         <p className="mt-8 text-sm text-slate-400">Questions about access or payment? <a className="text-indigo-300 underline" href="mailto:support@rankypulse.com">Contact support</a>. Review the <Link className="text-indigo-300 underline" href="/terms">terms of service</Link> before purchase.</p>
       </section>
       <div id="pro"><AgencyPilot placement="pricing"/></div>
+      <section id="watch" className="mx-auto max-w-4xl space-y-4 px-6 pt-12"><h2 className="text-3xl font-bold">From homepage audit to proposal in 60 seconds</h2>
+        <video aria-label="Captioned, silent walkthrough of the agency workflow" className="w-full rounded-2xl border border-white/20" controls playsInline preload="none" poster="/agency-guide.jpg" onPlay={()=>track("agency_video_play")} onEnded={()=>track("agency_video_complete")} src="/agency-guide.mp4"/>
+        <p className="text-sm text-slate-300">Silent walkthrough with on-screen text. Sign in, enter a public domain, choose your branding and save one free PDF. Pro adds proposals and scheduled reports.</p>
+        <a className="inline-block rounded-xl bg-teal-300 px-5 py-3 font-bold text-slate-950" href="/free-branded-report">Create my first report free →</a>
+        <div className="flex flex-wrap gap-5 text-sm text-indigo-200"><a className="underline" href="/compare/rankypulse-vs-seoptimer">Compare with SEOptimer</a><a className="underline" href="/compare/rankypulse-vs-seobility">Compare with Seobility</a></div></section>
       <Demo/>
     </main>
   );
