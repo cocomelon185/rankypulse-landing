@@ -69,6 +69,8 @@ export default function PrivacyPage() {
               </p>
             </section>
 
+            <section className="space-y-3"><h2 className="text-xl font-semibold text-white">Free branded report and checkout feedback</h2>
+<p>We store the domain, branding, creation time and PDF privately with your account to make the same report available for download and limit the offer to one per account. If you choose to tell us why you paused checkout, we keep your latest selected reason and time under a hashed account identifier. We use aggregate checkout counts and feedback to improve the purchase process. You can request deletion through support.</p></section>
             <section id="google-reporting" className="scroll-mt-24 space-y-4 leading-relaxed">
               <h2 className="text-xl font-semibold text-white">Optional Google reporting</h2>
               <p>Signing in with Google uses basic profile information. The separate Google reporting window asks for read-only access to each service you choose. You can use the homepage audit without connecting either service.</p>

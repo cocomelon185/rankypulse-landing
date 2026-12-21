@@ -1,0 +1,14 @@
+export const metadata={title:"RankyPulse vs SEOptimer for agencies",description:"Embedded audits or a PDF for your next sales call? Compare agency workflows and try one free branded homepage report.",alternates:{canonical:"https://rankypulse.com/compare/rankypulse-vs-seoptimer"}};
+export default function Compare(){
+ return <main className="min-h-screen bg-slate-950 px-5 py-16 text-white"><article className="mx-auto max-w-3xl space-y-8 leading-7">
+ <a className="text-teal-300" href="/">← RankyPulse</a>
+ <h1 className="text-4xl font-bold tracking-tight">RankyPulse vs SEOptimer</h1>
+ <h2 className="text-2xl font-semibold text-teal-200">Embedded audits or a PDF for your next sales call?</h2>
+ <p>A visitor who wants an immediate audit and an agency preparing a proposal need different workflows. Decide who starts the audit and what they should receive.</p>
+ <section className="rounded-2xl border border-white/20 p-6"><h2 className="mb-3 text-xl font-bold">When to evaluate SEOptimer</h2><p>SEOptimer describes an embedded audit tool that visitors can use on an agency website. Evaluate it if you want the visitor to initiate an automated audit. Confirm current plan requirements with SEOptimer.</p><a className="mt-4 inline-block text-indigo-200 underline" href="https://www.seoptimer.com/storage/files/2020/05/5854-SEOptimer-How-to-Start-a-Digital-Marketing-Agency-in-2020.pdf#page=26">SEOptimer agency guide, page 26 (historical product description) ↗</a></section>
+ <section><h2 className="mb-3 text-xl font-bold">When to try RankyPulse</h2><p>For a prospect meeting, enter a public domain, add your agency name and color, then download a branded PDF. The free account includes one saved homepage report with up to five sampled links. Check the scope and evidence before you share it.</p></section>
+ <section><h2 className="mb-3 text-xl font-bold">A practical comparison test</h2><p>Place a test inquiry on your own site. Check where contact details go, whether the visitor sees a consent step, who receives the results and whether you can follow up. RankyPulse Pro offers an inquiry form with a consent page. An inquiry by itself does not generate a full site audit.</p></section>
+ <section className="rounded-2xl bg-indigo-950 p-6"><h2 className="text-xl font-bold">What $39 covers</h2><p className="my-4">One payment gives you 30 days of Agency Pro. Create more branded homepage PDFs, prepare proposals and schedule one report to your account email. A separate crawl checks up to 1,000 reachable pages. No automatic renewal.</p><a className="inline-block rounded-xl bg-teal-300 px-4 py-3 font-bold text-slate-950" href="/free-branded-report">Create one free report</a> <a className="inline-block p-3 underline" href="/pricing#demo">Try the demo</a></section>
+ <p className="text-sm text-slate-400">Independent comparison by RankyPulse · December 2026. Check current features with each provider. No affiliation with SEOptimer.</p>
+ </article></main>
+}
