@@ -1,11 +1,12 @@
 "use client";
+import {track} from "@/lib/analytics";
 import {useState} from "react";
 import {AgencySamplePreview} from "@/components/agency/AgencySamplePreview";
 export default function Demo(){
  const [view,select]=useState("Audit history"),[brand,set]=useState("Northline Studio"),[fee,price]=useState("$450"),[days,time]=useState("7 business days");
  return <section id="demo" className="mx-auto max-w-5xl space-y-5 px-6 pt-8">
- <p className="text-sm font-semibold tracking-widest text-teal-300">INTERACTIVE AGENCY DEMO</p><h2 className="text-3xl font-bold">Try the client workflow</h2>
- <div className="flex flex-wrap gap-3">{["Audit history","Proposal","Brand a PDF"].map(t=><button key={t} aria-pressed={view===t} className={"rounded-full px-5 py-3 text-sm "+(view===t?"bg-indigo-600":"bg-slate-800")} onClick={()=>select(t)}>{t}</button>)}</div>
+ <p className="text-sm font-semibold tracking-widest text-teal-300">INTERACTIVE AGENCY DEMO</p><h2 className="text-3xl font-bold">Try the client workflow</h2><p className="text-slate-300">Review two scans, set a proposal fee, then download a sample PDF in your colors. No signup needed.</p>
+ <div className="flex flex-wrap gap-3">{["Audit history","Proposal","Brand a PDF"].map(t=><button key={t} aria-pressed={view===t} className={"rounded-full px-5 py-3 text-sm "+(view===t?"bg-indigo-600":"bg-slate-800")} onClick={()=>{select(t);track("agency_demo_step",{step:t})}}>{t}</button>)}</div>
  <div hidden={view!=="Audit history"} className="rounded-3xl border border-white/15 bg-slate-900 p-6">
  <h3 className="text-xl font-semibold">RankyPulse.com · Before and after</h3>
  <p className="mt-3 text-slate-300">Recorded homepage scans and a manual pricing review. The old grades are omitted because scoring rules changed.</p>

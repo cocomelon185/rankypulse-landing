@@ -22,7 +22,7 @@ export default function PricingClientPage() {
 
       <section aria-labelledby="existing-access" className="mx-auto mt-10 max-w-5xl px-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div><h2 id="existing-access" className="text-2xl font-bold">Compare plans</h2><p className="mt-1 text-sm text-slate-400">Existing paid access uses a one-time payment for a fixed period. No automatic renewal.</p></div>
+          <div><h2 id="existing-access" className="text-2xl font-bold">Compare plans</h2><p className="mt-1 text-sm text-slate-400">Pay once for Starter or Agency Pro. No automatic renewal.</p></div>
           <div className="flex gap-2" aria-label="Starter payment currency">
             <span className="self-center text-sm">Starter currency</span>{(["USD", "INR"] as const).map(c => <button key={c} type="button" aria-pressed={currency === c} onClick={() => setCurrency(c)} className={`rounded-lg border px-4 py-2 text-sm ${currency === c ? "border-indigo-400 bg-indigo-500/20" : "border-white/15"}`}>{c}</button>)}
           </div>
@@ -40,7 +40,7 @@ export default function PricingClientPage() {
               {status === "authenticated" ? <RazorpayCheckoutButton plan={p.plan} planSlug={p.slug} currency={currency} onClick={() => track("checkout_start", { planId: p.slug, billingCycle: "monthly" })}>Purchase {p.plan} pass</RazorpayCheckoutButton> : <Link href="/auth/signin?callbackUrl=%2Fpricing" className="text-indigo-300 underline">Sign in to purchase</Link>}
             </article>
           )}
-          <article className="rounded-2xl border border-indigo-400 bg-indigo-950 p-6"><h3 className="text-xl font-bold">Agency Pro</h3><p className="my-4 text-3xl font-bold">$39 <small className="text-sm">USD · 30 days</small></p><p className="mb-5 text-sm text-slate-200">Up to 1,000 pages per crawl, branded reports, scheduled delivery, proposals, comparisons and lead capture.</p><a className="underline" href="#pro">Get Pro</a> · <a className="underline" href="#demo">Try demo</a></article>
+          <article className="rounded-2xl border border-indigo-400 bg-indigo-950 p-6"><h3 className="text-xl font-bold">Agency Pro</h3><p className="my-4 text-3xl font-bold">$39 <small className="text-sm">USD · 30 days · No auto-renewal</small></p><p className="mb-5 text-sm text-slate-200">Up to 1,000 pages per crawl, branded reports, scheduled delivery, proposals, comparisons and lead capture.</p><a className="underline" href="#pro" onClick={()=>track("agency_pro_click",{placement:"pricing"})}>Get Pro</a> · <a className="underline" href="#demo">Try demo</a></article>
         </div>
         <p className="mt-8 text-sm text-slate-400">Questions about access or payment? <a className="text-indigo-300 underline" href="mailto:support@rankypulse.com">Contact support</a>. Review the <Link className="text-indigo-300 underline" href="/terms">terms of service</Link> before purchase.</p>
       </section>

@@ -9,16 +9,17 @@ export function AgencySamplePreview({ placement }: { placement: "agency" | "free
   const [color, setColor] = useState("#006e65");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [made, setMade] = useState(false);
   const brand = name.trim() || "Northline Studio";
 
   async function download() {
-    setBusy(true);
+    setMade(false);setBusy(true);
     setMessage("");
     try {
       const { createAgencySample } = await import("@/lib/agency-sample");
       createAgencySample({ agencyName: brand, primaryColor: color }).save("rankypulse-agency-sample.pdf");
       track("agency_sample_download", { placement, personalized: name.trim().length > 0 });
-      setMessage("Sample PDF generated. Review it before sharing.");
+      setMade(true);setMessage("Sample PDF generated. Review it before sharing.");
     } catch {
       setMessage("Could not create the PDF. Please try again.");
     } finally {
@@ -48,6 +49,7 @@ export function AgencySamplePreview({ placement }: { placement: "agency" | "free
           <p className="text-xs text-slate-500">Illustrated report preview — download for full scope, evidence and actions.</p>
         </div>
       </div>
+    {made && <div className="rounded-xl bg-slate-900 p-5 text-white md:col-span-2" role="status"><strong>Ready to use your own client’s site?</strong><p className="my-2 text-sm">Agency Pro includes branded homepage PDFs, proposals and scheduled delivery. Pay $39 once for 30 days. No automatic renewal.</p><a className="inline-block rounded-lg bg-teal-300 px-4 py-3 font-bold text-slate-950" href="/pricing#pro" onClick={()=>track("agency_pro_click",{placement})}>Get Agency Pro →</a></div>}
     </section>
   );
 }
